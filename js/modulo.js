@@ -5,7 +5,14 @@ import { ui } from './stato.js';
 import { icon } from './icone.js';
 import { CONFIG } from './gioco/config.js';
 
-let opener = null; // il pulsante che ha aperto il pannello: ci torna il focus alla chiusura
+let opener = null;
+
+// scelte per "Se un giorno non la finisci" (vedi recuperoDelGiorno in calcoli.js)
+const RECUPERI = [
+  ['no', 'Niente', 'Ogni giorno riparte da zero'],
+  ['giorno', 'Il giorno dopo', 'Quello che manca si aggiunge al giorno dopo'],
+  ['accumula', 'Si accumula', 'Resta da recuperare finché non lo fai']
+]; // il pulsante che ha aperto il pannello: ci torna il focus alla chiusura
 
 export function openForm(h) {
   opener = document.activeElement;
@@ -29,7 +36,11 @@ export function renderForm() {
     </fieldset>
     ${q ? `<label for="f-target">Obiettivo giornaliero</label><input type="number" inputmode="decimal" id="f-target" value="${f.target}" min="0" step="any">
     <label for="f-unit">Unità</label><input type="text" id="f-unit" value="${esc(f.unit)}" placeholder="es. L, ore, pagine" maxlength="12" autocomplete="off">
-    <label for="f-step">Quanto cambia ogni tocco su + e −</label><input type="number" inputmode="decimal" id="f-step" value="${f.step}" min="0" step="any">` : ''}
+    <label for="f-step">Quanto cambia ogni tocco su + e −</label><input type="number" inputmode="decimal" id="f-step" value="${f.step}" min="0" step="any">
+    <fieldset class="seg tre"><legend>Se un giorno non la finisci</legend>
+      ${RECUPERI.map(([v, l, n]) => `<label><input type="radio" name="f-rec" value="${v}" ${(f.recupero || 'no') === v ? 'checked' : ''}><span><b>${l}</b><small>${n}</small></span></label>`).join('')}
+    </fieldset>
+    <p class="muted" style="margin:6px 0 0">Si recupera al massimo il doppio dell’obiettivo al giorno: il resto passa ai giorni dopo.</p>` : ''}
     <fieldset class="seg tre"><legend>Difficoltà (per la pianta)</legend>
       ${[[1, 'Facile'], [2, 'Media'], [3, 'Difficile']].map(([v, l]) => `<label><input type="radio" name="f-diff" value="${v}" ${f.diff === v ? 'checked' : ''}>
         <span><b>${l}</b><small>${CONFIG.punti[v]} punti</small></span></label>`).join('')}
@@ -55,6 +66,8 @@ export function syncForm() {
     ui.form.target = parseFloat(String(g('f-target').value).replace(',', '.')) || 0;
     ui.form.unit = g('f-unit').value;
     ui.form.step = parseFloat(String(g('f-step').value).replace(',', '.')) || 1;
+    const rec = document.querySelector('input[name="f-rec"]:checked');
+    if (rec) ui.form.recupero = rec.value;
   }
 }
 

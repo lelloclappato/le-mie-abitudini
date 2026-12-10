@@ -5,7 +5,7 @@
 // e in base al suo valore decide cosa fare. Così funziona anche con l'HTML ridisegnato da render().
 import { todayKey, keyOf, dateOf, addDays, fmt, uid } from './utili.js';
 import { data, save, getVal, setVal, getJournal, setJournal, clearMigrationNote } from './dati.js';
-import { isDone } from './calcoli.js';
+import { isDone, recuperoDelGiorno } from './calcoli.js';
 import { ui } from './stato.js';
 import { render, annuncia, UMORI } from './viste.js';
 import { openForm, renderForm, syncForm, closeForm } from './modulo.js';
@@ -18,6 +18,9 @@ import { openCal, closeCal, apriGoogle, scaricaIcs } from './calendario.js';
 import { openDiario, closeDiario } from './diario.js';
 import * as GV from './google/vista.js';
 import { sincro, quandoArrivanoDati } from './sincronizzazione.js';
+
+// obiettivo del giorno mostrato, con l'eventuale quantità da recuperare
+const totale = h => h.target + recuperoDelGiorno(data, h, ui.viewKey).recupero;
 
 // Da chiamare dopo ogni cambiamento ai dati: ridisegna e, se è successo qualcosa di bello
 // (obiettivo raggiunto, nuova medaglia, nuovo stadio della pianta), festeggia.
@@ -60,11 +63,18 @@ document.addEventListener('click', e => {
       break;
     case 'inc': case 'dec':
       setVal(id, ui.viewKey, getVal(id, ui.viewKey) + (act === 'inc' ? h.step : -h.step)); dopoCambio();
-      annuncia(`${h.name}: ${fmt(getVal(id, ui.viewKey))} di ${fmt(h.target)} ${h.unit}`);
+      annuncia(`${h.name}: ${fmt(getVal(id, ui.viewKey))} di ${fmt(totale(h))} ${h.unit}`);
       break;
     case 'edit-val': {
       const r = prompt(`${h.name}: quanto hai fatto? (${h.unit})`, fmt(getVal(id, ui.viewKey)));
-      if (r !== null) { const n = parseFloat(r.replace(',', '.')); if (!isNaN(n) && n >= 0) { setVal(id, ui.viewKey, n); dopoCambio(); annuncia(`${h.name}: ${fmt(n)} di ${fmt(h.target)} ${h.unit}`); } }
+      if (r !== null) { const n = parseFloat(r.replace(',', '.')); if (!isNaN(n) && n >= 0) { setVal(id, ui.viewKey, n); dopoCambio(); annuncia(`${h.name}: ${fmt(n)} di ${fmt(totale(h))} ${h.unit}`); } }
+      break;
+    }
+    case 'azzeraRec': { // "ricomincio da qui": quello che restava da recuperare si cancella
+      const { arretrato } = recuperoDelGiorno(data, h, ui.viewKey);
+      if (confirm(`${h.name}: cancellare ${fmt(arretrato)} ${h.unit} da recuperare e ripartire da oggi?`)) {
+        h.recuperoDal = ui.viewKey; save(); render(); annuncia(`${h.name}: niente più da recuperare`);
+      }
       break;
     }
     // --- pannello crea/modifica ---
@@ -89,6 +99,10 @@ document.addEventListener('click', e => {
         if (!(f.step > 0)) f.step = 1;
       } else { f.target = 1; f.step = 1; f.unit = ''; }
       f.name = f.name.trim();
+      // recupero: si conta da oggi quando lo attivi o lo cambi (i giorni saltati prima non si sommano)
+      const prima = f.id ? data.habits.find(x => x.id === f.id) : null;
+      if (f.type !== 'qty' || !f.recupero || f.recupero === 'no') { delete f.recupero; delete f.recuperoDal; }
+      else if (!prima || prima.recupero !== f.recupero || !prima.recuperoDal) f.recuperoDal = todayKey();
       if (f.id) { const i = data.habits.findIndex(x => x.id === f.id); data.habits[i] = f; }
       else { f.id = uid(); data.habits.push(f); }
       save(); closeForm(); dopoCambio(); annuncia(`Abitudine “${f.name}” salvata`); break;

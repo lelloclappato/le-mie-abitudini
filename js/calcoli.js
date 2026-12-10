@@ -29,6 +29,37 @@ export function isDone(d, h, k) { return valore(d, h.id, k) >= goal(h) - 1e-9; }
 // prevista = giorno della settimana scelto E non prima della creazione dell'abitudine
 export function scheduled(h, day) { return h.days.includes(day.getDay()) && keyOf(day) >= h.created; }
 
+// ---------- recupero (solo abitudini a quantità) ----------
+//
+// Si sceglie quando crei o modifichi l'abitudine, in h.recupero:
+//   'no'       = ogni giorno riparte da zero (come prima)
+//   'giorno'   = quello che manca oggi si aggiunge al prossimo giorno previsto; se salti anche quello, il vecchio si perde
+//   'accumula' = quello che manca resta da recuperare finché non lo recuperi
+// In un giorno si recupera al massimo quanto l'obiettivo (tetto: il doppio dell'obiettivo al giorno);
+// il resto si sposta ai giorni dopo. Si conta solo dal giorno h.recuperoDal (quando l'hai attivato o azzerato).
+// Il recupero NON cambia la serie, la pianta e le statistiche: lì un giorno conta fatto se arrivi all'obiettivo normale.
+export const MODI_RECUPERO = ['no', 'giorno', 'accumula'];
+export function modoRecupero(h) { return h.type === 'qty' && MODI_RECUPERO.includes(h.recupero) ? h.recupero : 'no'; }
+const tondo = n => Math.round(n * 100) / 100;
+
+// Per il giorno k: { recupero, arretrato }. recupero = quanto aggiungere oggi all'obiettivo (al massimo l'obiettivo),
+// arretrato = tutto quello che resta da recuperare (può essere più del recupero di oggi).
+export function recuperoDelGiorno(d, h, k) {
+  const modo = modoRecupero(h), vuoto = { recupero: 0, arretrato: 0 };
+  if (modo === 'no') return vuoto;
+  const da = h.recuperoDal && h.recuperoDal > h.created ? h.recuperoDal : h.created;
+  let debito = 0;
+  for (let g = dateOf(da); keyOf(g) < k; g = addDays(g, 1)) {
+    if (!scheduled(h, g)) continue;
+    const v = valore(d, h.id, keyOf(g));
+    const pagato = Math.min(Math.max(0, v - h.target), Math.min(debito, h.target));
+    const manca = Math.max(0, h.target - v);
+    debito = tondo(modo === 'giorno' ? manca : debito - pagato + manca);
+  }
+  if (!debito || !scheduled(h, dateOf(k))) return { recupero: 0, arretrato: debito };
+  return { recupero: Math.min(debito, h.target), arretrato: debito };
+}
+
 // ---------- serie ----------
 //
 // Ogni giorno ha uno di tre "stati":

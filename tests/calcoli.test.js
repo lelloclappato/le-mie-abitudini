@@ -12,7 +12,7 @@ import { controllaBackup } from '../js/validazione.js';
 import { simula, moltiplicatore, stadioDaPunti } from '../js/gioco/motore.js';
 import { normalizzaEvento, spaziLiberi, daQuando, riepilogo as riepilogoGoogle, idRiepilogo } from '../js/google/fasce.js';
 import { regolaRipetizione, primoGiorno as primoGiornoCal, dataOra, linkGoogle, creaIcs, testoIcs, piega } from '../js/ics.js';
-import { serieDal, progressoObiettivo, giorniSalvagente } from '../js/calcoli.js';
+import { serieDal, progressoObiettivo, giorniSalvagente, recuperoDelGiorno } from '../js/calcoli.js';
 import { fraseMotivazionale, momento, elenco, citazioneDelGiorno, CITAZIONI, domandaDelGiorno, DOMANDE_SERA } from '../js/frasi.js';
 
 const OGGI = new Date(2026, 8, 24); // i mesi partono da 0: 8 = settembre. È un giovedì.
@@ -474,6 +474,76 @@ test('backup: le tre cose belle vengono importate, pulite', () => {
   const d = buono(); d.journal[k(2)] = { belle: ['sole', 42, '  '], note: 'x'.repeat(1500) };
   const g = controllaBackup(d).dati.journal[k(2)];
   uguale([g.belle, g.note.length], [['sole', '', '  '], 1000]);
+});
+
+// ---------- recupero delle quantità non finite ----------
+// Lettura: 10 pagine al giorno. v = { giorniFa: pagine }
+function lettura(recupero, v, extra = {}) {
+  const h = { id: 'l', name: 'Lettura', type: 'qty', target: 10, unit: 'pagine', step: 1, days: [0, 1, 2, 3, 4, 5, 6], created: k(10), diff: 2, recupero, recuperoDal: k(10), ...extra };
+  const logs = {};
+  for (const [n, x] of Object.entries(v)) (logs[k(Number(n))] = logs[k(Number(n))] || {}).l = x;
+  return { d: { version: 4, habits: [h], logs, journal: {}, settings: {}, obiettivo: null, traguardi: [], gioco: null }, h };
+}
+const tutti = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 10])); // ultimi n giorni fatti
+
+test('recupero: senza recupero non si aggiunge niente', () => {
+  const { d, h } = lettura('no', { 1: 0 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 0, arretrato: 0 });
+});
+test('recupero il giorno dopo: ieri 0 pagine → oggi 10 in più', () => {
+  const { d, h } = lettura('giorno', { ...tutti(10), 1: 0 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 10, arretrato: 10 });
+});
+test('recupero il giorno dopo: ieri 6 su 10 → oggi 4 in più', () => {
+  const { d, h } = lettura('giorno', { ...tutti(10), 1: 6 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 4, arretrato: 4 });
+});
+test('recupero il giorno dopo: se salti anche il giorno dopo, il debito vecchio si perde', () => {
+  const { d, h } = lettura('giorno', { ...tutti(10), 2: 0, 1: 0 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 10, arretrato: 10 });
+});
+test('recupero il giorno dopo: recuperato tutto ieri → oggi niente', () => {
+  const { d, h } = lettura('giorno', { ...tutti(10), 2: 0, 1: 20 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 0, arretrato: 0 });
+});
+test('si accumula: tre giorni saltati → 30 da recuperare, ma oggi al massimo 10 (tetto del doppio)', () => {
+  const { d, h } = lettura('accumula', { ...tutti(10), 3: 0, 2: 0, 1: 0 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 10, arretrato: 30 });
+});
+test('si accumula: recuperando 10 al giorno il debito scende', () => {
+  const { d, h } = lettura('accumula', { ...tutti(10), 4: 0, 3: 0, 2: 20, 1: 20 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 0, arretrato: 0 });
+});
+test('si accumula: oltre il tetto non si recupera (niente "credito")', () => {
+  const { d, h } = lettura('accumula', { ...tutti(10), 3: 0, 2: 35 });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 0, arretrato: 0 });
+  const b = lettura('accumula', { ...tutti(10), 3: 0, 2: 0, 1: 35 });
+  uguale(recuperoDelGiorno(b.d, b.h, k(0)), { recupero: 10, arretrato: 10 }, 'ieri recupera al massimo 10');
+});
+test('recupero: i giorni prima di "recuperoDal" non contano (attivato o azzerato oggi)', () => {
+  const { d, h } = lettura('accumula', { 3: 0, 2: 0, 1: 0 }, { recuperoDal: k(0) });
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 0, arretrato: 0 });
+});
+test('recupero: nei giorni non previsti non si aggiunge, il debito aspetta', () => {
+  // prevista solo il giovedì (oggi è giovedì): giovedì scorso 0 pagine
+  const { d, h } = lettura('giorno', { 7: 0 }, { days: [4], created: k(14), recuperoDal: k(14) });
+  uguale(recuperoDelGiorno(d, h, k(1)), { recupero: 0, arretrato: 10 }, 'mercoledì non prevista');
+  uguale(recuperoDelGiorno(d, h, k(0)), { recupero: 10, arretrato: 10 }, 'giovedì si recupera');
+});
+test('recupero: la serie conta fatto con l’obiettivo normale', () => {
+  const { d, h } = lettura('accumula', { ...tutti(10), 1: 0 });
+  d.logs[k(0)] = { l: 10 };
+  uguale(isDone(d, h, k(0)), true);
+});
+test('recupero: upgrade e backup tengono il recupero, lo tolgono dove non ha senso', () => {
+  const { d } = lettura('accumula', {});
+  d.habits.push({ id: 'p', name: 'Palestra', type: 'check', target: 1, unit: '', step: 1, days: [1], created: k(5), recupero: 'accumula' });
+  d.habits.push({ id: 'a', name: 'Acqua', type: 'qty', target: 2, unit: 'L', step: 0.25, days: [1], created: k(5), recupero: 'boh' });
+  const u = upgrade(d);
+  uguale([u.habits[0].recupero, u.habits[0].recuperoDal], ['accumula', k(10)]);
+  uguale([u.habits[1].recupero, u.habits[2].recupero], [undefined, undefined]);
+  const b = controllaBackup(d);
+  uguale([b.ok, b.dati.habits[0].recupero, b.dati.habits[1].recupero], [true, 'accumula', undefined]);
 });
 
 esegui();

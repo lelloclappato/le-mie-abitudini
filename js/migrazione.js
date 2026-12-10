@@ -9,7 +9,8 @@
 //   version: 4,
 //   lastBackup: "AAAA-MM-GG" | null,
 //   habits:  [{ id, name, type: 'check' | 'qty', target, unit, step, days: [0..6], created: "AAAA-MM-GG",
-//               diff: 1 | 2 | 3 }],                            // difficoltà: facile, media, difficile
+//               diff: 1 | 2 | 3,                               // difficoltà: facile, media, difficile
+//               recupero: 'no' | 'giorno' | 'accumula', recuperoDal: "AAAA-MM-GG" }],  // solo per 'qty' (facoltativi, vedi calcoli.js)
 //   logs:    { "AAAA-MM-GG": { idAbitudine: valore } },      // solo i giorni con qualcosa di segnato
 //   journal: { "AAAA-MM-GG": { mood: 1..5, note: "testo", belle: ["…", "…", "…"] } }, // diario del giorno (facoltativo)
 //   settings: { reminder: { on: false, time: "20:30" }, soglia: 1,  // soglia: 1 = tutte, 0.8 = circa l'80%
@@ -38,7 +39,7 @@ export function upgrade(d) {
   if (v < 3) { d.obiettivo = null; d.traguardi = []; }
   // v3 → v4: difficoltà delle abitudini e stato del gioco della pianta
   if (v < 4) { d.gioco = null; }
-  if (Array.isArray(d.habits)) for (const h of d.habits) if (h && ![1, 2, 3].includes(h.diff)) h.diff = 2;
+  if (Array.isArray(d.habits)) for (const h of d.habits) if (h) { if (![1, 2, 3].includes(h.diff)) h.diff = 2; pulisciRecupero(h); }
   d.gioco = pulisciGioco(d.gioco);
   // campi mancanti o rovinati: si rimettono i valori predefiniti
   if (!d.journal || typeof d.journal !== 'object' || Array.isArray(d.journal)) d.journal = {};
@@ -54,6 +55,13 @@ export function upgrade(d) {
   if (d.lastBackup === undefined) d.lastBackup = null;
   d.version = CURRENT_VERSION;
   return d;
+}
+
+// Recupero delle quantità non finite: campi facoltativi. Senza recupero (o se non è a quantità) spariscono.
+function pulisciRecupero(h) {
+  if (h.type === 'qty' && (h.recupero === 'giorno' || h.recupero === 'accumula')) {
+    if (!isData(h.recuperoDal)) h.recuperoDal = isData(h.created) ? h.created : todayKey();
+  } else { delete h.recupero; delete h.recuperoDal; }
 }
 
 // Impostazioni di Google Calendar. Il token di accesso NON è mai qui: resta solo in memoria.

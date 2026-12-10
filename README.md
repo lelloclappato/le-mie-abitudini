@@ -5,10 +5,13 @@ App per tracciare le abitudini di ogni giorno, pensata per il telefono e install
 
 Indirizzo: https://lelloclappato.github.io/le-mie-abitudini/
 
-## Cosa fa (v1.3)
+## Cosa fa (v1.4)
 
 - Abitudini **Sì / No** (es. palestra) e **a quantità** con obiettivo (es. acqua in litri, sonno in ore)
 - Giorni della settimana a scelta per ogni abitudine: nei giorni non previsti non compare
+- **Recupero** per le abitudini a quantità, scelto quando la crei: *niente*, *il giorno dopo* (oggi 10 pagine non lette,
+  domani 20) o *si accumula* (resta da recuperare finché non lo fai). Al massimo il doppio dell'obiettivo al giorno,
+  il resto passa ai giorni dopo; **Azzera** per ripartire da zero. La serie e la pianta contano l'obiettivo normale
 - **Serie** di giorni consecutivi per ogni abitudine e **complessiva**, con il record. Per la serie complessiva
   scegli se servono **tutte** le abitudini previste o **circa l'80%**. I giorni non previsti non interrompono la serie;
   oggi non la interrompe finché non è finito. In "Oggi" vedi quante ne mancano per continuarla

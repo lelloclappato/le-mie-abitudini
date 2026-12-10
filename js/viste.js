@@ -4,7 +4,7 @@
 // che dice cosa fare al tocco: lo legge app.js.
 import { keyOf, todayKey, dateOf, addDays, weekStart, fmt, esc, DAYS_FULL, MONTHS, APP_VERSION } from './utili.js';
 import { data, getVal, getJournal, migrationNote } from './dati.js';
-import { scheduled, isDone, serieAbitudine, serieComplessiva, percentuale, percentualeComplessiva, piuCostante, livelloGiorno, umoreEAbitudini, daysLabel, soglia, necessarie, progressoObiettivo } from './calcoli.js';
+import { scheduled, isDone, serieAbitudine, serieComplessiva, percentuale, percentualeComplessiva, piuCostante, livelloGiorno, umoreEAbitudini, daysLabel, soglia, necessarie, progressoObiettivo, recuperoDelGiorno } from './calcoli.js';
 import { citazioneDelGiorno, fraseMotivazionale, PILLOLE, domandaDelGiorno } from './frasi.js';
 import { controllaObiettivo, daFesteggiare, prossimaProposta } from './obiettivo.js';
 import { cardPianta, viewTraguardi, rigaSalvagente, avvisoGiornoSalvato } from './gioco/vista.js';
@@ -245,16 +245,22 @@ function cardOggi(h) {
       <button class="check ${fatta ? 'on' : ''}" data-act="toggle" data-id="${h.id}" aria-pressed="${fatta}" aria-label="${name}: fatta">${icon('check', 28)}</button>
       <div class="grow"><div class="title">${name}</div><div class="muted">${daysLabel(h)}</div></div>${badge}</div>`;
   }
-  const pct = Math.min(100, Math.round(v / h.target * 100));
   const unit = esc(h.unit);
+  // recupero: l'obiettivo del giorno sale di quanto c'è da recuperare (al massimo il doppio)
+  const { recupero, arretrato } = recuperoDelGiorno(data, h, ui.viewKey);
+  const tot = h.target + recupero, pct = Math.min(100, Math.round(v / tot * 100));
+  const rec = recupero
+    ? `<div class="recupero">${icon('target', 16)}<span class="grow">${fmt(h.target)} + <b>${fmt(recupero)} da recuperare</b>${arretrato > recupero ? ` <small>(in tutto ${fmt(arretrato)} ${unit}: il resto nei prossimi giorni)</small>` : ''}</span>
+       <button class="linkbtn" data-act="azzeraRec" data-id="${h.id}" aria-label="${name}: azzera quello da recuperare">Azzera</button></div>` : '';
   return `<div class="card">
     <div class="row"><div class="grow"><div class="title">${name}</div><div class="muted">obiettivo ${fmt(h.target)} ${unit} · ${daysLabel(h)}</div></div>${badge}</div>
+    ${rec}
     <div class="qty">
       <button class="ibtn" data-act="dec" data-id="${h.id}" aria-label="${name}: meno ${fmt(h.step)} ${unit}" ${v <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-      <button class="val" data-act="edit-val" data-id="${h.id}" aria-label="${name}: ${fmt(v)} di ${fmt(h.target)} ${unit}. Tocca per scrivere il valore">${fmt(v)} <small>/ ${fmt(h.target)} ${unit}</small></button>
+      <button class="val" data-act="edit-val" data-id="${h.id}" aria-label="${name}: ${fmt(v)} di ${fmt(tot)} ${unit}. Tocca per scrivere il valore">${fmt(v)} <small>/ ${fmt(tot)} ${unit}</small></button>
       <button class="ibtn" data-act="inc" data-id="${h.id}" aria-label="${name}: più ${fmt(h.step)} ${unit}">${icon('plus')}</button>
     </div>
-    <div class="bar ${isDone(data, h, ui.viewKey) ? 'full' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
+    <div class="bar ${v >= tot - 1e-9 ? 'full' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
 }
 
 // ---------- Statistiche ----------

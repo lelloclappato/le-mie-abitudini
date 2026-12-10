@@ -124,6 +124,12 @@ button:disabled { opacity: .4; cursor: default; }
   color: transparent; display: inline-flex; align-items: center; justify-content: center; }
 .check.on { background: var(--done); border-color: var(--done); color: var(--card); }
 
+/* quantità da recuperare (abitudini con recupero) */
+.recupero { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 10px;
+  border-radius: 10px; background: var(--gold-soft); color: var(--gold-text); font-size: 14px; }
+.recupero > svg { flex: none; }
+.recupero small { display: block; opacity: .85; }
+
 /* barra di avanzamento */
 .bar { height: 10px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 10px; }
 .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
