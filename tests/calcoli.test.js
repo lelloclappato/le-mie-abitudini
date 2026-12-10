@@ -2,6 +2,7 @@
 // "Oggi" è sempre giovedì 24 settembre 2026, così i risultati non cambiano col passare dei giorni.
 import { test, uguale, esegui } from './mini-test.js';
 import './sincro.test.js';
+import { provePush } from './notifiche.test.js';
 import { keyOf, addDays } from '../js/utili.js';
 import {
   serieDaStati, serieAbitudine, serieComplessiva, percentuale, percentualeComplessiva,
@@ -545,5 +546,11 @@ test('recupero: upgrade e backup tengono il recupero, lo tolgono dove non ha sen
   const b = controllaBackup(d);
   uguale([b.ok, b.dati.habits[0].recupero, b.dati.habits[1].recupero], [true, 'accumula', undefined]);
 });
+
+// notifiche push: cifratura e firma (asincrone, vedi notifiche.test.js)
+const push = await provePush;
+test('push: il telefono decifra esattamente il messaggio', () => uguale(push.letto, push.messaggio));
+test('push: firma VAPID valida, per il servizio giusto, scadenza 12 ore', () =>
+  uguale([push.valida, push.claims.aud, push.claims.exp], [true, 'https://fcm.googleapis.com', Date.UTC(2026, 8, 24) / 1000 + 43200]));
 
 esegui();

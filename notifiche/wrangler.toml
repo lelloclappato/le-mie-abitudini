@@ -1,0 +1,12 @@
+# Server delle notifiche di "Le mie abitudini". Pubblicazione: npx wrangler deploy (da questa cartella).
+name = "notifiche-abitudini"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# ogni 5 minuti controlla se c'è un promemoria da mandare
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "NOTIFICHE"
+id = "d212825964be41deb9ebc9c44ff7407a"

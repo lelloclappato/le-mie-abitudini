@@ -124,6 +124,14 @@ button:disabled { opacity: .4; cursor: default; }
   color: transparent; display: inline-flex; align-items: center; justify-content: center; }
 .check.on { background: var(--done); border-color: var(--done); color: var(--card); }
 
+/* notifica nel pannello dell'abitudine: ripetizione e ora limite affiancate */
+.riga-ora { display: flex; gap: 10px; align-items: flex-end; }
+.riga-ora > div:last-child { width: 38%; }
+
+/* elenco delle abitudini con notifica (scheda Abitudini) */
+.lista-notifiche { margin: 12px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.lista-notifiche li + li { margin-top: 4px; }
+
 /* quantità da recuperare (abitudini con recupero) */
 .recupero { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 10px;
   border-radius: 10px; background: var(--gold-soft); color: var(--gold-text); font-size: 14px; }

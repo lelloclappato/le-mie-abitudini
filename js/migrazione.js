@@ -10,7 +10,8 @@
 //   lastBackup: "AAAA-MM-GG" | null,
 //   habits:  [{ id, name, type: 'check' | 'qty', target, unit, step, days: [0..6], created: "AAAA-MM-GG",
 //               diff: 1 | 2 | 3,                               // difficoltà: facile, media, difficile
-//               recupero: 'no' | 'giorno' | 'accumula', recuperoDal: "AAAA-MM-GG" }],  // solo per 'qty' (facoltativi, vedi calcoli.js)
+//               recupero: 'no' | 'giorno' | 'accumula', recuperoDal: "AAAA-MM-GG",  // solo per 'qty' (facoltativi, vedi calcoli.js)
+//               notifica: { ora: "21:00", ripeti: 0 | 15 | 30 | 60, fino: "23:00" } }], // facoltativa (vedi notifiche.js)
 //   logs:    { "AAAA-MM-GG": { idAbitudine: valore } },      // solo i giorni con qualcosa di segnato
 //   journal: { "AAAA-MM-GG": { mood: 1..5, note: "testo", belle: ["…", "…", "…"] } }, // diario del giorno (facoltativo)
 //   settings: { reminder: { on: false, time: "20:30" }, soglia: 1,  // soglia: 1 = tutte, 0.8 = circa l'80%
@@ -39,7 +40,7 @@ export function upgrade(d) {
   if (v < 3) { d.obiettivo = null; d.traguardi = []; }
   // v3 → v4: difficoltà delle abitudini e stato del gioco della pianta
   if (v < 4) { d.gioco = null; }
-  if (Array.isArray(d.habits)) for (const h of d.habits) if (h) { if (![1, 2, 3].includes(h.diff)) h.diff = 2; pulisciRecupero(h); }
+  if (Array.isArray(d.habits)) for (const h of d.habits) if (h) { if (![1, 2, 3].includes(h.diff)) h.diff = 2; pulisciRecupero(h); pulisciNotifica(h); }
   d.gioco = pulisciGioco(d.gioco);
   // campi mancanti o rovinati: si rimettono i valori predefiniti
   if (!d.journal || typeof d.journal !== 'object' || Array.isArray(d.journal)) d.journal = {};
@@ -62,6 +63,15 @@ function pulisciRecupero(h) {
   if (h.type === 'qty' && (h.recupero === 'giorno' || h.recupero === 'accumula')) {
     if (!isData(h.recuperoDal)) h.recuperoDal = isData(h.created) ? h.created : todayKey();
   } else { delete h.recupero; delete h.recuperoDal; }
+}
+
+// Notifica dell'abitudine: orario, ripetizione se non è fatta, ora limite. Senza orario sparisce.
+const ORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+function pulisciNotifica(h) {
+  const n = h.notifica;
+  if (n && typeof n === 'object' && ORA_RE.test(n.ora)) {
+    h.notifica = { ora: n.ora, ripeti: [15, 30, 60].includes(n.ripeti) ? n.ripeti : 0, fino: ORA_RE.test(n.fino) && n.fino >= n.ora ? n.fino : '23:00' };
+  } else delete h.notifica;
 }
 
 // Impostazioni di Google Calendar. Il token di accesso NON è mai qui: resta solo in memoria.

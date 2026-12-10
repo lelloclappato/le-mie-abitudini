@@ -15,6 +15,7 @@ import { icon } from './icone.js';
 import { hasPrimaImport } from './backup.js';
 import { isInstallata, isIOS, puoInstallare } from './pwa.js';
 import { permesso, aggiornaBadge } from './promemoria.js';
+import { attive, pushSupportate } from './notifiche.js';
 import { sincro } from './sincronizzazione.js';
 import { quandoTesto } from './sincro/sincro.js';
 
@@ -392,27 +393,32 @@ function cardSerie() {
   </div>`;
 }
 
-// Riquadro "Promemoria": attivazione, orario e spiegazione onesta dei limiti.
-function cardPromemoria() {
-  const r = data.settings.reminder, p = permesso(), attivo = r.on && p === 'granted';
-  let stato;
-  if (p === 'non-supportato') stato = isIOS() && !isInstallata()
-    ? 'Su iPhone e iPad i promemoria funzionano solo con l’app installata sulla schermata Home (iOS 16.4 o successivo).'
-    : 'Questo browser non supporta le notifiche.';
-  else if (p === 'denied') stato = 'Le notifiche sono bloccate per questo sito. Puoi riattivarle dalle impostazioni del browser (Siti → Notifiche).';
-  else if (attivo) stato = `Attivo: alle ${r.time}, solo se manca ancora qualcosa.`;
-  else stato = 'Spento.';
-  return `<h2>Promemoria</h2><div class="card">
-    <label class="switch-row"><input type="checkbox" id="rem-on" ${attivo ? 'checked' : ''} ${p === 'non-supportato' || p === 'denied' ? 'disabled' : ''}>
-      <span>Ricordami le abitudini che mancano</span></label>
-    <label for="rem-time">Orario</label>
-    <input type="time" id="rem-time" value="${r.time}" ${attivo ? '' : 'disabled'}>
-    <p class="muted small" role="status" style="margin:10px 0 0">${stato}</p>
-    <details class="info"><summary>Perché a volte il promemoria non arriva?</summary>
-      <p>Un’app web non può programmare una notifica quando è chiusa: il telefono la sospende per risparmiare batteria.
-      Il promemoria arriva se a quell’ora l’app è aperta o è rimasta in sottofondo da poco.</p>
-      <p>Per un avviso sicuro ogni giorno usa un evento ricorrente nel calendario del telefono: tocca l’icona del calendario
-      accanto a un’abitudine qui sopra. Lì l’avviso lo manda il calendario, anche con l’app chiusa.</p>
+// Riquadro "Notifiche": attivazione su questo dispositivo e abitudini con un orario.
+function cardNotifiche() {
+  const p = permesso(), on = attive(), conOra = data.habits.filter(h => h.notifica);
+  let stato, azioni = '';
+  if (!pushSupportate()) stato = isIOS() && !isInstallata()
+    ? 'Su iPhone e iPad le notifiche funzionano solo con l’app installata sulla schermata Home (iOS 16.4 o successivo).'
+    : 'Questo browser non supporta le notifiche push.';
+  else if (p === 'denied') stato = 'Le notifiche sono bloccate per questo sito. Puoi riattivarle dalle impostazioni del browser (Siti → Notifiche), poi torna qui.';
+  else if (on) {
+    stato = 'Attive su questo dispositivo: arrivano anche con l’app chiusa.';
+    azioni = `<button class="btn sec block" data-act="pushProva">Manda una notifica di prova</button>
+      <button class="btn danger block" data-act="pushOff">Spegni le notifiche</button>`;
+  } else {
+    stato = 'Spente su questo dispositivo.';
+    azioni = `<button class="btn block" data-act="pushOn">${icon('bell', 20)}Attiva le notifiche</button>`;
+  }
+  const elenco = conOra.length
+    ? `<ul class="lista-notifiche">${conOra.map(h => `<li><b>${esc(h.name)}</b> alle ${h.notifica.ora}${h.notifica.ripeti ? `, ripete ogni ${h.notifica.ripeti === 60 ? 'ora' : h.notifica.ripeti + ' minuti'} fino alle ${h.notifica.fino}` : ''}</li>`).join('')}</ul>`
+    : `<p class="muted small" style="margin:10px 0 0">Nessuna abitudine ha ancora un orario: tocca <b>Modifica</b> su un’abitudine e scegli “Notifica”.</p>`;
+  return `<h2>Notifiche</h2><div class="card">
+    <p class="muted small" role="status" style="margin:0">${stato}</p>${azioni}${elenco}
+    <details class="info"><summary>Come funzionano?</summary>
+      <p>Per ogni abitudine scegli un orario: se a quell’ora non l’hai ancora segnata, ti arriva una notifica, anche con l’app chiusa.
+      Se vuoi, si ripete finché non la segni, fino all’ora che scegli.</p>
+      <p>Per saperlo, l’app manda al tuo piccolo server (gratuito, sul tuo account Cloudflare) solo il nome e l’orario delle abitudini
+      con notifica e quali hai fatto oggi. Tutto il resto resta sul telefono.</p>
     </details>
   </div>`;
 }
@@ -438,7 +444,7 @@ function viewHabits() {
       <button class="ibtn" data-act="calOpen" data-id="${h.id}" aria-label="Aggiungi ${esc(h.name)} al calendario">${icon('calendar', 20)}</button>
       <button class="btn sec" data-act="edit" data-id="${h.id}" aria-label="Modifica ${esc(h.name)}">Modifica</button></div>`;
   }
-  html += cardSerie() + cardPromemoria() + cardSincro() + cardGoogle() + cardInstalla();
+  html += cardSerie() + cardNotifiche() + cardSincro() + cardGoogle() + cardInstalla();
   html += `<h2>Dati</h2><div class="card">
     <div class="muted">${sincro.disponibile && sincro.stato().fase !== 'spento' ? 'I dati sono anche sul tuo Google Drive, ma un backup in più non fa mai male.' : 'I dati restano solo su questo dispositivo. Fai un backup ogni tanto.'}</div>
     <div class="muted" style="margin-top:4px">Ultimo backup: ${data.lastBackup ? esc(data.lastBackup) : 'mai'}</div>

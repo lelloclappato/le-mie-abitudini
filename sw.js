@@ -24,7 +24,7 @@ const FILES = [
   './css/style.css', './fonts/plus-jakarta-sans-latin-variabile.woff2', './fonts/fraunces-latin-600.woff2',
   './js/app.js', './js/utili.js', './js/dati.js', './js/calcoli.js', './js/stato.js',
   './js/viste.js', './js/modulo.js', './js/backup.js', './js/icone.js', './js/migrazione.js',
-  './js/validazione.js', './js/pwa.js', './js/promemoria.js', './js/frasi.js', './js/obiettivo.js', './js/calendario.js', './js/ics.js',
+  './js/validazione.js', './js/pwa.js', './js/promemoria.js', './js/notifiche.js', './js/frasi.js', './js/obiettivo.js', './js/calendario.js', './js/ics.js',
   './js/google/config.js', './js/google/api.js', './js/google/fasce.js', './js/google/vista.js',
   './js/gioco/config.js', './js/gioco/motore.js', './js/gioco/pianta.js', './js/gioco/vista.js', './js/gioco/coriandoli.js', './js/gioco/specie.js', './js/diario.js',
   './js/sincronizzazione.js', './js/sincro/sincro.js', './js/sincro/registro.js', './js/sincro/google.js', './js/sincro/drive.js'
@@ -61,6 +61,18 @@ self.addEventListener('fetch', e => {
   // l'indirizzo principale dell'app (…/ oppure …/index.html, anche con ?parametri) risponde sempre con index.html
   const app = req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
   e.respondWith(SVILUPPO ? reteConRiserva(req, app) : cachePrima(req, app));
+});
+
+// Notifica push dal server (vedi js/notifiche.js e la cartella notifiche/): arriva anche ad app chiusa.
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { corpo: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(m.titolo || 'Le mie abitudini', {
+    body: m.corpo || 'Hai un’abitudine da fare.',
+    icon: 'icon-192.png', badge: 'icon-192.png',
+    tag: m.tag || 'abitudini', renotify: true,   // la ripetizione sostituisce la notifica precedente, ma suona di nuovo
+    data: { url: './' }
+  }));
 });
 
 // Tocco su una notifica (promemoria): porta in primo piano l'app se è aperta, altrimenti la apre.

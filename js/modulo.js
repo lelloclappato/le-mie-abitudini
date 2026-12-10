@@ -4,8 +4,12 @@ import { todayKey, esc, DAYS, DAYS_FULL, DAY_ORDER } from './utili.js';
 import { ui } from './stato.js';
 import { icon } from './icone.js';
 import { CONFIG } from './gioco/config.js';
+import { attive } from './notifiche.js';
 
 let opener = null;
+
+// ripetizione della notifica se l'abitudine non è ancora fatta (minuti; 0 = una volta sola)
+const RIPETI = [[0, 'Avvisami una volta'], [15, 'Ripeti ogni 15 minuti'], [30, 'Ripeti ogni 30 minuti'], [60, 'Ripeti ogni ora']];
 
 // scelte per "Se un giorno non la finisci" (vedi recuperoDelGiorno in calcoli.js)
 const RECUPERI = [
@@ -24,7 +28,7 @@ export function openForm(h) {
 }
 
 export function renderForm() {
-  const f = ui.form, q = f.type === 'qty';
+  const f = ui.form, q = f.type === 'qty', n = f.notifica || {};
   // come in render(): ricordiamo quale giorno aveva il focus per ridarglielo
   const a = document.activeElement, focusDay = a && a.dataset && a.dataset.act === 'fday' ? a.dataset.d : null;
   document.getElementById('modal').innerHTML = `<div class="modal" data-act="closeBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="f-title">
@@ -48,6 +52,15 @@ export function renderForm() {
     <label id="f-days-l">Giorni in cui va fatta</label>
     <div class="days" role="group" aria-labelledby="f-days-l">${DAY_ORDER.map(d => `<button data-act="fday" data-d="${d}" class="${f.days.includes(d) ? 'on' : ''}" aria-pressed="${f.days.includes(d)}" aria-label="${DAYS_FULL[d]}">${DAYS[d][0]}</button>`).join('')}</div>
     <div class="quick"><button class="linkbtn" data-act="fall">Tutti i giorni</button><button class="linkbtn" data-act="fwork">Lun–Ven</button></div>
+    <label for="f-ora">Notifica (facoltativa)</label>
+    <input type="time" id="f-ora" value="${n.ora || ''}" aria-describedby="f-ora-nota">
+    <div class="riga-ora">
+      <div class="grow"><label for="f-ripeti">Se non l’hai ancora fatta</label>
+        <select id="f-ripeti">${RIPETI.map(([v, l]) => `<option value="${v}" ${(n.ripeti || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label for="f-fino">Fino alle</label><input type="time" id="f-fino" value="${n.fino || '23:00'}"></div>
+    </div>
+    <p class="muted small" id="f-ora-nota" style="margin:6px 0 0">Lascia vuoto l’orario per nessuna notifica. Arriva solo se a quell’ora non l’hai ancora segnata.
+      ${attive() ? '' : 'Prima attiva le notifiche in Abitudini → Notifiche.'}</p>
     <button class="btn block" data-act="saveForm" style="margin-top:20px">Salva</button>
     ${f.id ? '<button class="btn danger block" data-act="delete">Elimina abitudine</button>' : ''}
   </div></div>`;
@@ -60,6 +73,8 @@ export function syncForm() {
   const g = id => document.getElementById(id);
   if (!g('f-name')) return;
   ui.form.name = g('f-name').value;
+  const ora = g('f-ora').value;
+  ui.form.notifica = ora ? { ora, ripeti: Number(g('f-ripeti').value) || 0, fino: g('f-fino').value || '23:00' } : null;
   const diff = document.querySelector('input[name="f-diff"]:checked');
   if (diff) ui.form.diff = Number(diff.value);
   if (g('f-target')) {

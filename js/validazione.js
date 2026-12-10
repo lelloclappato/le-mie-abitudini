@@ -61,7 +61,7 @@ export function controllaBackup(input) {
       step: h.type === 'qty' ? (numPos(h.step) ? h.step : 1) : 1,
       days: [...new Set(h.days)].sort(), created: h.created,
       diff: [1, 2, 3].includes(h.diff) ? h.diff : 2,
-      recupero: h.recupero, recuperoDal: h.recuperoDal   // upgrade tiene solo valori sensati
+      recupero: h.recupero, recuperoDal: h.recuperoDal, notifica: h.notifica   // upgrade tiene solo valori sensati
     });
   });
   if (errori.length) return fine();

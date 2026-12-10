@@ -11,7 +11,7 @@ import { render, annuncia, UMORI } from './viste.js';
 import { openForm, renderForm, syncForm, closeForm } from './modulo.js';
 import { exportBackup, askImport, setupImport, annullaImport } from './backup.js';
 import { setupPWA, installa } from './pwa.js';
-import { programma, chiediPermesso } from './promemoria.js';
+import * as Notifiche from './notifiche.js';
 import { openGoal, renderGoal, syncGoal, saveGoal, removeGoal, closeGoal, festeggiato, controllaObiettivo } from './obiettivo.js';
 import { openNome, saveNome, closeNome, nuoviEventi, mostraEventi, openSpecie, saveSpecie, closeSpecie } from './gioco/vista.js';
 import { openCal, closeCal, apriGoogle, scaricaIcs } from './calendario.js';
@@ -31,7 +31,7 @@ function dopoCambio() {
   GV.riepilogoCambiato(ui.viewKey); // se attivo, aggiorna il riepilogo del giorno su Google Calendar
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act, id = el.dataset.id;
@@ -103,6 +103,8 @@ document.addEventListener('click', e => {
       const prima = f.id ? data.habits.find(x => x.id === f.id) : null;
       if (f.type !== 'qty' || !f.recupero || f.recupero === 'no') { delete f.recupero; delete f.recuperoDal; }
       else if (!prima || prima.recupero !== f.recupero || !prima.recuperoDal) f.recuperoDal = todayKey();
+      if (!f.notifica) delete f.notifica;
+      else if (f.notifica.fino < f.notifica.ora) { alert('L’ora “Fino alle” deve venire dopo l’orario della notifica.'); break; }
       if (f.id) { const i = data.habits.findIndex(x => x.id === f.id); data.habits[i] = f; }
       else { f.id = uid(); data.habits.push(f); }
       save(); closeForm(); dopoCambio(); annuncia(`Abitudine “${f.name}” salvata`); break;
@@ -120,6 +122,16 @@ document.addEventListener('click', e => {
     case 'import': askImport(); break;
     case 'undoImport': annullaImport(); break;
     case 'install': installa(); break;
+    // --- notifiche push ---
+    case 'pushOn': {
+      el.disabled = true;
+      const r = await Notifiche.attiva();
+      if (r === 'negato') alert('Notifiche non consentite. Puoi permetterle dalle impostazioni del browser (Siti → Notifiche).');
+      else if (r !== 'ok' && r !== 'non-supportato') alert(r);
+      render(); annuncia(r === 'ok' ? 'Notifiche attivate' : 'Notifiche non attivate'); break;
+    }
+    case 'pushOff': await Notifiche.disattiva(); render(); annuncia('Notifiche spente'); break;
+    case 'pushProva': { el.disabled = true; const r = await Notifiche.prova(); el.disabled = false; if (r !== 'ok') alert(r); else annuncia('Notifica di prova inviata'); break; }
     // --- obiettivo di serie ---
     case 'goalOpen': openGoal(); break;
     case 'goalClose': closeGoal(); break;
@@ -164,15 +176,6 @@ document.addEventListener('click', e => {
 
 // cambiando il tipo (Sì/No ↔ Quantità) cambiano i campi mostrati nel pannello
 document.addEventListener('change', async e => {
-  // --- promemoria ---
-  if (e.target.id === 'rem-on') {
-    if (e.target.checked) {
-      const p = await chiediPermesso(); // il browser chiede: "Consentire le notifiche?"
-      data.settings.reminder.on = p === 'granted';
-      if (p !== 'granted') annuncia('Notifiche non consentite: promemoria spento');
-    } else data.settings.reminder.on = false;
-    save(); programma(); render(); return;
-  }
   // --- obiettivo: "Scegli tu" mostra il campo per il numero di giorni ---
   if (e.target.name === 'g-giorni' && ui.goal) {
     syncGoal();
@@ -193,10 +196,6 @@ document.addEventListener('change', async e => {
     document.querySelector(`input[name="soglia"][value="${e.target.value}"]`).focus();
     annuncia(e.target.value === '1' ? 'Per la serie servono tutte le abitudini' : 'Per la serie basta circa l’80% delle abitudini');
     return;
-  }
-  if (e.target.id === 'rem-time' && e.target.value) {
-    data.settings.reminder.time = e.target.value; save(); programma(); render();
-    annuncia(`Promemoria alle ${e.target.value}`); return;
   }
   if (e.target.name === 'f-type' && ui.form) {
     syncForm(); ui.form.type = e.target.value;
@@ -240,7 +239,7 @@ document.addEventListener('keydown', e => {
 
 // quando si torna all'app (es. il giorno dopo), ridisegna per aggiornare le date
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') programma(); // il timer del promemoria può essere stato sospeso
+  if (document.visibilityState === 'visible') Notifiche.aggiorna(); // nuovo giorno: il server deve sapere cosa è fatto oggi
   if (document.visibilityState === 'visible' && !ui.form && ui.viewKey > todayKey()) { ui.viewKey = todayKey(); }
   if (document.visibilityState === 'visible' && !ui.form && !ui.goal && !ui.nome && !ui.cal && !ui.specie && !ui.diario) render();
 });
@@ -259,7 +258,7 @@ setupImport(dopoCambio);
 GV.setupGoogle(() => { if (!ui.form && !ui.goal && !ui.nome && !ui.cal && !ui.specie && !ui.diario) render(); });
 render();
 mostraEventi(nuoviEventi()); // benvenuto alla prima apertura, o novità arrivate nel frattempo
-programma();
+Notifiche.aggiorna();
 // service worker (uso senza connessione), aggiornamenti e installazione: vedi pwa.js
 setupPWA(() => { if (ui.tab === 'hab' && !ui.form) render(); });
 sincro.avvia();

@@ -31,7 +31,8 @@ Indirizzo: https://lelloclappato.github.io/le-mie-abitudini/
 - Si possono segnare anche i giorni passati
 - **Backup** in un file JSON, con controllo completo del file prima di importarlo
 - **Installabile** sul telefono e funzionante **senza connessione**
-- **Promemoria** con notifica (con i limiti spiegati sotto) e numero di abitudini mancanti sull'icona
+- **Notifiche push** per ogni abitudine, anche ad app chiusa: orario, ripetizione ogni 15/30/60 minuti finché non la segni
+  e ora limite. Arrivano da un piccolo server gratuito su Cloudflare (cartella `notifiche/`, vedi sotto). Numero di abitudini mancanti sull'icona
 - **Aggiungi al calendario**: per ogni abitudine un evento ricorrente negli stessi giorni, con link a Google Calendar
   oppure file `.ics` (Google, Apple, Outlook) con l'avviso incluso: il promemoria più affidabile
 - **Google Calendar** (facoltativo): impegni di oggi in "Oggi", spazi liberi con "Crea fascia" e riepilogo giornaliero
@@ -116,16 +117,14 @@ Nel codice c'è solo l'ID client pubblico (in `js/google/config.js`, vuoto finch
 Il token resta solo in memoria. Se l'accesso fallisce o lo rifiuti, l'app funziona normalmente.
 Istruzioni complete per la Google Cloud Console: [docs/google-calendar.md](docs/google-calendar.md).
 
-## Promemoria: cosa aspettarsi
+## Notifiche: cosa aspettarsi
 
-Un'app web non può programmare una notifica a un orario preciso quando è chiusa, e le notifiche "push"
-richiederebbero un server. Quindi:
-
-- **Android (Chrome)**: la notifica arriva se a quell'ora l'app è aperta o è rimasta in sottofondo da poco.
-- **iPhone / iPad**: le notifiche funzionano solo con l'app **installata** sulla schermata Home (iOS 16.4 o successivo),
-  con lo stesso limite.
-- Per un avviso sicuro ogni giorno usa **Aggiungi al calendario** (l'icona del calendario accanto a ogni abitudine,
-  nella scheda Abitudini): l'avviso lo manda il calendario del telefono, anche con l'app chiusa.
+- Si attivano una volta per dispositivo (scheda Abitudini → Notifiche → **Attiva le notifiche**), poi per ogni abitudine
+  scegli l'orario in **Modifica**. Arrivano anche ad app chiusa.
+- **Android (Chrome)**: funzionano anche senza installare l'app.
+- **iPhone / iPad**: solo con l'app **installata** sulla schermata Home (iOS 16.4 o successivo).
+- Il controllo gira ogni 5 minuti: la notifica può arrivare fino a 5 minuti dopo l'orario scelto.
+- "Fatta" vuol dire segnata nell'app: se la segni su un altro dispositivo, il server lo sa quando quel dispositivo salva.
 
 ## Provarla sul computer
 
@@ -178,14 +177,16 @@ all'elenco `FILES` in `sw.js`, altrimenti non sarà disponibile senza connession
     - `vista.js`: scheda in "Oggi", schermata "Traguardi", nome della pianta, festeggiamenti
     - `coriandoli.js`: coriandoli leggeri (disattivabili, spenti con "riduci animazioni")
   - `pwa.js`: service worker, avviso di aggiornamento, installazione
-  - `promemoria.js`: notifiche e numero sull'icona
+  - `notifiche.js`: notifiche push (attivazione e dati mandati al server)
+  - `promemoria.js`: permesso delle notifiche e numero sull'icona
   - `viste.js`: le schermate Oggi, Statistiche, Abitudini
   - `modulo.js`: il pannello per creare e modificare un'abitudine
   - `backup.js`: esporta e importa il file JSON
   - `icone.js`: le icone SVG (disegni di [Lucide](https://lucide.dev), licenza ISC)
   - `stato.js`, `utili.js`: stato dell'interfaccia e piccole funzioni comuni
 - `sw.js`, `manifest.json`, `icon-*.png`: installazione e funzionamento offline
-- `tests/`: i test dei calcoli (`test.html` da aprire nel browser)
+- `tests/`: i test dei calcoli e delle notifiche (`test.html` da aprire nel browser)
+- `notifiche/`: il server delle notifiche (Cloudflare Worker): `worker.js`, `regole.js` (quando mandarle), `webpush.js` (cifratura e firma)
 - `docs/`: guide (non pubblicate sul sito), per esempio come configurare Google Calendar
 - `.github/workflows/deploy-pages.yml`: pubblicazione su GitHub Pages
 
@@ -226,3 +227,12 @@ Il codice è in `js/sincro/` (uguale in tutte le mie app: `registro.js` capisce 
 `google.js` fa l'accesso, `drive.js` legge e scrive il file, `sincro.js` mette insieme tutto) e in `js/sincronizzazione.js`
 (cosa si sincronizza in questa app). L'ID client OAuth del progetto Google Cloud "Le mie app" è in `js/sincronizzazione.js`:
 è pubblico. Il *client secret* non serve e non va mai messo nel codice.
+
+## Server delle notifiche (`notifiche/`)
+
+Un Cloudflare Worker gratuito che manda le notifiche push (Web Push con chiavi VAPID, create da sole al primo uso e salvate nel KV).
+Ogni 5 minuti controlla le abitudini con un orario e, se non sono ancora segnate, manda la notifica. Riceve dall'app solo
+nome, orario e giorni delle abitudini con notifica e quali sono fatte oggi e ieri. Non va su GitHub Pages (escluso nel workflow).
+
+Pubblicazione, dalla cartella `notifiche/`: `npx wrangler login` (una volta) e poi `npx wrangler deploy`.
+Indirizzo: https://notifiche-abitudini.debartologabriele2005-e41.workers.dev
