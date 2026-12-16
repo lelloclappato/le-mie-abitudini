@@ -577,3 +577,9 @@ i.salv { box-shadow: inset 0 0 0 2px var(--gold); }
   .tab-ind { transition: none; }
   .entra, .hab.appena .check, .hab.appena .check svg * { animation: none !important; }
 }
+
+/* Diario: la frase del giorno sopra la scheda */
+.diario-frase { margin: 12px 0 0; font-size: 15px; font-weight: 500; color: var(--accent); }
+/* cinque schede in basso: un po' meno spazio ai lati dell'icona */
+.tabs button .pill-ico { padding: 4px 12px; }
+.tabs button { font-size: 12px; }

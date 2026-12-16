@@ -7,7 +7,7 @@ import { data, getVal, getJournal, migrationNote } from './dati.js';
 import { scheduled, isDone, serieAbitudine, serieComplessiva, percentuale, percentualeComplessiva, piuCostante, livelloGiorno, umoreEAbitudini, daysLabel, soglia, necessarie, progressoObiettivo, recuperoDelGiorno } from './calcoli.js';
 import { citazioneDelGiorno, fraseMotivazionale, PILLOLE, domandaDelGiorno } from './frasi.js';
 import { controllaObiettivo, daFesteggiare, prossimaProposta } from './obiettivo.js';
-import { cardPianta, viewTraguardi, rigaSalvagente, avvisoGiornoSalvato } from './gioco/vista.js';
+import { viewTraguardi, avvisoGiornoSalvato } from './gioco/vista.js';
 import { giorniSalvagente } from './calcoli.js';
 import { cardGoogle, cardImpegni } from './google/vista.js';
 import { ui } from './stato.js';
@@ -20,7 +20,7 @@ import { sincro } from './sincronizzazione.js';
 import { monta, anelliHTML, classeColore } from './effetti.js';
 import { quandoTesto } from './sincro/sincro.js';
 
-const TABS = [['oggi', 'check', 'Oggi'], ['stat', 'chart', 'Statistiche'], ['gioco', 'trophy', 'Traguardi'], ['hab', 'settings', 'Abitudini']];
+const TABS = [['oggi', 'check', 'Oggi'], ['diario', 'pencil', 'Diario'], ['stat', 'chart', 'Statistiche'], ['gioco', 'trophy', 'Traguardi'], ['hab', 'settings', 'Abitudini']];
 
 // i 5 livelli dell'umore: il numero (1-5) è quello che viene salvato
 export const UMORI = ['Pessima', 'Giù', 'Così così', 'Bene', 'Ottima'];
@@ -34,7 +34,7 @@ export function render() {
     : null;
 
   controllaObiettivo(); // se l'obiettivo di serie è stato raggiunto, lo registra prima di disegnare
-  const viste = { oggi: viewOggi, stat: viewStat, gioco: viewTraguardi, hab: viewHabits };
+  const viste = { oggi: viewOggi, diario: viewDiario, stat: viewStat, gioco: viewGioco, hab: viewHabits };
   document.getElementById('app').innerHTML = viste[ui.tab]();
   document.getElementById('tabs').innerHTML = TABS.map(([id, ic, l]) =>
     `<button data-act="tab" data-id="${id}" class="${ui.tab === id ? 'on' : ''}" ${ui.tab === id ? 'aria-current="page"' : ''}>
@@ -111,30 +111,18 @@ function avanzamento(h) {
   const tot = h.target + recuperoDelGiorno(data, h, ui.viewKey).recupero;
   return tot > 0 ? getVal(h.id, ui.viewKey) / tot : 0;
 }
+// Oggi fa una cosa sola: vedere e spuntare le abitudini del giorno.
+// Diario, pianta, obiettivo e medaglie hanno le loro schede.
 function viewOggi() {
   const d = dateOf(ui.viewKey), isToday = ui.viewKey === todayKey();
-  const label = isToday ? 'Oggi' : ui.viewKey === keyOf(addDays(new Date(), -1)) ? 'Ieri' : DAYS_FULL[d.getDay()];
   const list = data.habits.filter(h => scheduled(h, d));
   const hidden = data.habits.length - list.length;
   const doneN = list.filter(h => isDone(data, h, ui.viewKey)).length;
-  let html = `<h1>${label}</h1>
-  ${sincro.stato().fase === 'da-riconnettere' ? banner(sincro.daInviare() ? 'Hai modifiche da sincronizzare.' : 'Sincronizza per vedere le novità dagli altri dispositivi.', 'sOra', 'Sincronizza') : ''}
-  <div class="datebar">
-    <button class="ibtn" data-act="day" data-n="-1" aria-label="Giorno prima">${icon('chevronLeft')}</button>
-    <div class="d">${DAYS_FULL[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}</div>
-    <button class="ibtn" data-act="day" data-n="1" aria-label="Giorno dopo" ${isToday ? 'disabled' : ''}>${icon('chevronRight')}</button>
-  </div>`;
-  if (!isToday) html += `<button class="btn sec block" data-act="goToday" style="margin:0 0 6px">Torna a oggi</button>`;
+  let html = intestazioneGiorno(isToday ? 'Oggi' : null);
   html += migrationBanner() + backupBanner();
-  if (data.habits.length && isToday) html += cardPianta();
   if (!isToday) html += avvisoGiornoSalvato(ui.viewKey);
-  // di sera il diario sale subito sotto la serie: è il momento di scrivere com'è andata
-  const sera = isToday && new Date().getHours() >= 19;
-  if (isToday && data.habits.length) html += cardFesta() + heroSerie(doneN, list, list.filter(h => !isDone(data, h, ui.viewKey)).map(h => h.name));
-  if (sera && data.habits.length) html += cardDiario(true);
+  if (isToday && data.habits.length) html += cardFesta() + heroSerie(doneN, list);
   else if (list.length) html += `<p class="muted num" style="margin:8px 0 4px">${doneN} di ${list.length} completate</p>`;
-  if (isToday) html += cardImpegni();
-  if (data.habits.length) html += cardCitazione();
 
   if (!data.habits.length) {
     html += empty('sprout', 'Nessuna abitudine, per ora',
@@ -145,8 +133,47 @@ function viewOggi() {
   }
   for (const h of list) html += cardOggi(h);
   if (hidden > 0 && list.length) html += `<p class="muted" style="text-align:center">${hidden} ${hidden === 1 ? 'abitudine non prevista' : 'abitudini non previste'} in questo giorno</p>`;
-  if (data.habits.length && !sera) html += cardDiario(false);
+  if (isToday) html += cardImpegni();
   return html;
+}
+
+// Titolo e barra per cambiare giorno, uguali in Oggi e Diario.
+function intestazioneGiorno(titoloOggi) {
+  const d = dateOf(ui.viewKey), isToday = ui.viewKey === todayKey();
+  const label = titoloOggi || (isToday ? 'Oggi' : ui.viewKey === keyOf(addDays(new Date(), -1)) ? 'Ieri' : DAYS_FULL[d.getDay()]);
+  let html = `<h1>${label}</h1>
+  ${sincro.stato().fase === 'da-riconnettere' ? banner(sincro.daInviare() ? 'Hai modifiche da sincronizzare.' : 'Sincronizza per vedere le novità dagli altri dispositivi.', 'sOra', 'Sincronizza') : ''}
+  <div class="datebar">
+    <button class="ibtn" data-act="day" data-n="-1" aria-label="Giorno prima">${icon('chevronLeft')}</button>
+    <div class="d">${DAYS_FULL[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}</div>
+    <button class="ibtn" data-act="day" data-n="1" aria-label="Giorno dopo" ${isToday ? 'disabled' : ''}>${icon('chevronRight')}</button>
+  </div>`;
+  if (!isToday) html += `<button class="btn sec block" data-act="goToday" style="margin:0 0 6px">Torna a oggi</button>`;
+  return html;
+}
+
+// ---------- Diario ----------
+// Umore, nota, tre cose belle e la citazione del giorno. Di sera il titolo diventa "Com'è andata oggi?".
+function viewDiario() {
+  const isToday = ui.viewKey === todayKey(), sera = isToday && new Date().getHours() >= 19;
+  let html = intestazioneGiorno('Diario');
+  if (isToday && data.habits.length) {
+    const d = dateOf(ui.viewKey), list = data.habits.filter(h => scheduled(h, d));
+    const fatte = list.filter(h => isDone(data, h, ui.viewKey)), tot = list.length;
+    const frase = fraseMotivazionale({ previste: tot, fatte: fatte.length, servono: necessarie(tot, soglia(data)),
+      mancanti: list.filter(h => !fatte.includes(h)).map(h => h.name), serie: serieComplessiva(data).attuale, ora: new Date().getHours(), chiaveGiorno: todayKey() });
+    if (frase) html += `<p class="diario-frase">${esc(frase)}</p>`;
+  }
+  return html + cardDiario(sera) + cardCitazione();
+}
+
+// ---------- Traguardi ----------
+// In cima l'obiettivo di serie; sotto pianta, salvagente e medaglie (gioco/vista.js).
+function viewGioco() {
+  const t = viewTraguardi(), fine = t.indexOf('</h1>') + 5;
+  if (!data.habits.length) return t;
+  const obiettivo = progressoObiettivo(data) ? `<section class="card" aria-label="Obiettivo di serie">${rigaObiettivo()}</section>` : rigaObiettivo();
+  return t.slice(0, fine) + obiettivo + t.slice(fine);
 }
 
 // Nota e umore del giorno mostrato. Entrambi facoltativi.
@@ -176,7 +203,7 @@ function cardDiario(sera) {
 // Riquadro in cima a "Oggi": la serie complessiva (giorni di fila con abbastanza abitudini fatte,
 // secondo la soglia scelta: tutte o circa l'80%), quante ne mancano per continuarla,
 // l'avanzamento di oggi e una frase di incoraggiamento. I messaggi incoraggiano, non rimproverano.
-function heroSerie(doneN, list, mancanti) {
+function heroSerie(doneN, list) {
   const tot = list.length;
   const { attuale, migliore } = serieComplessiva(data);
   const servono = necessarie(tot, soglia(data)), manca = Math.max(0, servono - doneN);
@@ -186,8 +213,8 @@ function heroSerie(doneN, list, mancanti) {
   else if (perfetta) sotto = 'La serie è salva: oggi hai fatto tutto.';
   else if (!manca) sotto = `Serie salva. Ne ${tot - doneN === 1 ? 'manca 1' : 'mancano ' + (tot - doneN)} per la giornata perfetta.`;
   else sotto = `Ne ${manca === 1 ? 'manca' : 'mancano'} <strong class="num">${manca}</strong> per ${attuale > 0 ? `continuare la serie (sale a ${attuale + 1})` : 'iniziare una nuova serie'}.`;
-  const frase = fraseMotivazionale({ previste: tot, fatte: doneN, servono, mancanti, serie: attuale, ora: new Date().getHours(), chiaveGiorno: todayKey() });
-  // un anello per abitudine (al massimo 6), come gli anelli di attività dell'orologio
+  // un anello per abitudine (al massimo 6), come gli anelli di attività dell'orologio;
+  // il colore di ogni anello è lo stesso del pallino accanto al nome dell'abitudine
   const anelli = tot ? anelliHTML(list.map(h => ({ id: h.id, nome: esc(h.name), colore: colore(h), p: avanzamento(h) })),
     `<b class="num">${doneN}</b><small>di ${tot}</small>`) : '';
   return `<section class="card hero" aria-label="Serie complessiva">
@@ -197,14 +224,10 @@ function heroSerie(doneN, list, mancanti) {
         <div class="hero-serie"><span class="hero-ico">${icon('flame', 22)}</span><b class="num">${attuale}</b></div>
         <div class="hero-num">${attuale === 1 ? 'giorno' : 'giorni'} di fila</div>
         <div class="muted small">${migliore > attuale ? `Record: ${migliore}` : attuale > 0 ? 'È il tuo record' : ''}</div>
-        ${tot ? `<div class="hero-oggi num">${doneN} di ${tot} completate${servono < tot ? `<br><span class="muted small">la serie si salva con ${servono}</span>` : ''}</div>` : ''}
+        ${tot ? `<div class="hero-oggi num">${doneN} di ${tot} completate</div>` : ''}
       </div>
     </div>
-    ${tot ? `<ul class="legenda" aria-hidden="true">${list.slice(0, 6).map(h => `<li class="${colore(h)}"><i></i>${esc(h.name)}</li>`).join('')}</ul>` : ''}
     <p class="hero-manca">${sotto}</p>
-    ${tot && frase ? `<p class="hero-frase">${esc(frase)}</p>` : ''}
-    ${rigaSalvagente()}
-    ${rigaObiettivo()}
   </section>`;
 }
 
