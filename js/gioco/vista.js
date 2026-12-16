@@ -112,16 +112,23 @@ export function viewTraguardi() {
     }).join('')}</ul></div>`;
   }
 
-  // medaglie
-  // medaglie per categoria: in ogni gruppo prima quelle ottenute (le più recenti in cima), poi le altre
+  // medaglie: in vista solo quelle vinte e le prossime da prendere; tutte le altre in un elenco che si apre
+  const prese = sblocc.slice().sort((a, b) => b.data.localeCompare(a.data));
+  const prossime = r.medaglie.filter(m => !m.data).slice(0, 3);
+  const medaglia = m => m.data
+    ? `<div class="g-med on cat-${m.cat}">${icon('award', 28)}<b>${esc(m.nome)}</b><span>${esc(m.desc)}</span><span class="g-data">${dataBreve(m.data)}</span></div>`
+    : `<div class="g-med">${icon('lock', 22)}<b>${esc(m.nome)}</b><span>${esc(m.desc)}</span></div>`;
   html += `<h2>Medaglie · ${sblocc.length} di ${r.medaglie.length}</h2>`;
+  if (prese.length) html += `<div class="g-medaglie">${prese.map(medaglia).join('')}</div>`;
+  if (prossime.length) html += `<h3 class="g-cat">Le prossime</h3><div class="g-medaglie">${prossime.map(medaglia).join('')}</div>`;
+  html += `<details class="card g-tutte"><summary>Tutte le medaglie</summary>`;
   for (const [cat, titolo] of CATEGORIE) {
     const gruppo = r.medaglie.filter(m => m.cat === cat);
-    const prese = gruppo.filter(m => m.data).sort((a, b) => b.data.localeCompare(a.data)), altre = gruppo.filter(m => !m.data);
-    html += `<h3 class="g-cat">${titolo} <span class="muted">${prese.length}/${gruppo.length}</span></h3>
-      <div class="g-medaglie">${prese.map(m => `<div class="g-med on cat-${cat}">${icon('award', 28)}<b>${esc(m.nome)}</b><span>${esc(m.desc)}</span><span class="g-data">${dataBreve(m.data)}</span></div>`).join('')}
-      ${altre.map(m => `<div class="g-med">${icon('lock', 22)}<b>${esc(m.nome)}</b><span>${esc(m.desc)}</span></div>`).join('')}</div>`;
+    const vinte = gruppo.filter(m => m.data).sort((a, b) => b.data.localeCompare(a.data)), altre = gruppo.filter(m => !m.data);
+    html += `<h3 class="g-cat">${titolo} <span class="muted">${vinte.length}/${gruppo.length}</span></h3>
+      <div class="g-medaglie">${vinte.concat(altre).map(medaglia).join('')}</div>`;
   }
+  html += `</details>`;
 
   html += `<h2>Festeggiamenti</h2><div class="card">
     <label class="switch-row"><input type="checkbox" id="g-coriandoli" ${data.gioco.coriandoli ? 'checked' : ''}><span>Coriandoli per medaglie e traguardi</span></label>
@@ -147,10 +154,12 @@ function cardScegli() {
 function cardCuriosita(r) {
   const s = specieScelta();
   if (!s) return '';
-  return `<h2>Curiosità: ${esc(s.nome)} <span class="muted" style="text-transform:none;letter-spacing:0">(${esc(s.latino)})</span></h2>
-    <div class="card"><ol class="g-curiosita">${s.curiosita.map((c, i) => i <= r.stadio
+  const scoperte = s.curiosita.filter((c, i) => i <= r.stadio).length;
+  return `<details class="card g-tutte"><summary>Curiosità: ${esc(s.nome)} <span class="muted">${scoperte} di ${s.curiosita.length}</span></summary>
+    <p class="muted small" style="margin:8px 0 0">${esc(s.latino)}</p>
+    <ol class="g-curiosita">${s.curiosita.map((c, i) => i <= r.stadio
       ? `<li>${esc(c)}</li>`
-      : `<li class="chiusa">${icon('lock', 16).replace('class="ico"', 'class="ico inline"')} Si scopre quando la pianta diventa ${articolo(i)}.</li>`).join('')}</ol></div>`;
+      : `<li class="chiusa">${icon('lock', 16).replace('class="ico"', 'class="ico inline"')} Si scopre quando la pianta diventa ${articolo(i)}.</li>`).join('')}</ol></details>`;
 }
 
 let openerSpecie = null;

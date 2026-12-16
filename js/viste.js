@@ -339,8 +339,8 @@ function viewStat() {
       if (c === 'done') nDone++; if (c === 'miss') nMiss++;
       cells += `<i class="${c}${i === 0 ? ' today' : ''}" title="${k}"></i>`;
     }
-    html += `<div class="card">
-      <div class="title">${esc(h.name)}</div><div class="muted">${daysLabel(h)}</div>
+    html += `<div class="card stat-hab ${colore(h)}">
+      <div class="title"><i class="pallino"></i>${esc(h.name)}</div><div class="muted">${daysLabel(h)}</div>
       <div class="stats four">
         <div><b>${s.attuale}</b><span>serie</span></div>
         <div><b>${s.migliore}</b><span>record</span></div>
@@ -476,14 +476,24 @@ function cardInstalla() {
   return `<h2>App sul telefono</h2><div class="card">${body}</div>`;
 }
 function viewHabits() {
+  if (ui.impostazioni) return viewImpostazioni();
   let html = `<h1>Abitudini</h1><button class="btn block" data-act="new" style="margin:10px 0 4px">${icon('plus', 20)}Nuova abitudine</button>`;
   if (!data.habits.length) html += `<p class="muted" style="text-align:center">Qui compariranno le abitudini che crei.</p>`;
   for (const h of data.habits) {
-    html += `<div class="card row"><div class="grow"><div class="title">${esc(h.name)}</div>
+    html += `<div class="card row ${colore(h)}"><div class="grow"><div class="title"><i class="pallino"></i>${esc(h.name)}</div>
       <div class="muted">${h.type === 'check' ? 'Sì / No' : 'Obiettivo ' + fmt(h.target) + ' ' + esc(h.unit)} · ${daysLabel(h)} · ${DIFFICOLTA[h.diff] || 'media'}</div></div>
       <button class="ibtn" data-act="calOpen" data-id="${h.id}" aria-label="Aggiungi ${esc(h.name)} al calendario">${icon('calendar', 20)}</button>
       <button class="btn sec" data-act="edit" data-id="${h.id}" aria-label="Modifica ${esc(h.name)}">Modifica</button></div>`;
   }
+  // le impostazioni hanno una pagina loro, così qui restano solo le abitudini
+  html += `<button class="card voce" data-act="impApri">${icon('settings', 20)}<span class="grow"><b>Impostazioni</b>
+    <small>Serie, notifiche, telefono e computer, Google Calendar, backup</small></span>${icon('chevronRight', 20)}</button>`;
+  return html;
+}
+
+// Pagina "Impostazioni", dentro la scheda Abitudini.
+function viewImpostazioni() {
+  let html = `<div class="sotto-testa"><button class="ibtn" data-act="impChiudi" aria-label="Torna alle abitudini">${icon('chevronLeft')}</button><h1>Impostazioni</h1></div>`;
   html += cardSerie() + cardNotifiche() + cardSincro() + cardGoogle() + cardInstalla();
   html += `<h2>Dati</h2><div class="card">
     <div class="muted">${sincro.disponibile && sincro.stato().fase !== 'spento' ? 'I dati sono anche sul tuo Google Drive, ma un backup in più non fa mai male.' : 'I dati restano solo su questo dispositivo. Fai un backup ogni tanto.'}</div>

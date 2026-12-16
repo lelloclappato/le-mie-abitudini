@@ -583,3 +583,20 @@ i.salv { box-shadow: inset 0 0 0 2px var(--gold); }
 /* cinque schede in basso: un po' meno spazio ai lati dell'icona */
 .tabs button .pill-ico { padding: 4px 12px; }
 .tabs button { font-size: 12px; }
+
+/* elenchi che si aprono (tutte le medaglie, curiosità) */
+.g-tutte > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; }
+.g-tutte > summary::-webkit-details-marker { display: none; }
+.g-tutte > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s cubic-bezier(.23,1,.32,1); }
+.g-tutte[open] > summary::after { transform: rotate(-135deg); }
+.g-tutte > summary .muted { font-weight: 400; }
+
+/* statistiche per abitudine: i giorni fatti nel colore dell'abitudine */
+.stat-hab .heat i.done, .stat-hab .legend i.done { background: var(--hc); }
+/* riga che apre una pagina (Impostazioni) */
+.card.voce { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; margin-top: 20px; }
+.card.voce .ico { color: var(--muted); flex: none; }
+.card.voce b { display: block; font-weight: 600; }
+.card.voce small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+.sotto-testa { display: flex; align-items: center; gap: 8px; }
+.sotto-testa h1 { margin: 0; }

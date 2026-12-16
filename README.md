@@ -5,8 +5,13 @@ App per tracciare le abitudini di ogni giorno, pensata per il telefono e install
 
 Indirizzo: https://lelloclappato.github.io/le-mie-abitudini/
 
-## Cosa fa (v1.4)
+## Cosa fa (v1.5)
 
+- **Cinque schede**: *Oggi* (anelli del giorno e abitudini da spuntare), *Diario*, *Statistiche*, *Traguardi*
+  (obiettivo di serie, pianta, medaglie) e *Abitudini* (con le impostazioni in una pagina a parte)
+- **Anelli del giorno**: un anello colorato per ogni abitudine, come gli anelli di attività dell'orologio;
+  le abitudini a quantità si riempiono di liquido, la spunta si disegna con un piccolo scoppio.
+  Effetti ispirati a [Kokonut UI](https://kokonutui.com) (licenza MIT), rifatti in JavaScript semplice in `js/effetti.js`
 - Abitudini **Sì / No** (es. palestra) e **a quantità** con obiettivo (es. acqua in litri, sonno in ore)
 - Giorni della settimana a scelta per ogni abitudine: nei giorni non previsti non compare
 - **Recupero** per le abitudini a quantità, scelto quando la crei: *niente*, *il giorno dopo* (oggi 10 pagine non lette,
@@ -179,7 +184,8 @@ all'elenco `FILES` in `sw.js`, altrimenti non sarà disponibile senza connession
   - `pwa.js`: service worker, avviso di aggiornamento, installazione
   - `notifiche.js`: notifiche push (attivazione e dati mandati al server)
   - `promemoria.js`: permesso delle notifiche e numero sull'icona
-  - `viste.js`: le schermate Oggi, Statistiche, Abitudini
+  - `viste.js`: le schermate Oggi, Diario, Statistiche, Abitudini e Impostazioni
+  - `effetti.js`: anelli, liquido, spunta con scoppio, indicatore delle schede (si riagganciano dopo ogni disegno)
   - `modulo.js`: il pannello per creare e modificare un'abitudine
   - `backup.js`: esporta e importa il file JSON
   - `icone.js`: le icone SVG (disegni di [Lucide](https://lucide.dev), licenza ISC)

@@ -4,6 +4,7 @@
 import { todayKey } from './utili.js';
 
 export const ui = {
+  impostazioni: false, // dentro la scheda Abitudini: pagina delle impostazioni aperta
   tab: 'oggi',          // 'oggi' | 'diario' | 'stat' | 'gioco' | 'hab'
   viewKey: todayKey(),  // giorno mostrato in "Oggi"
   form: null,           // copia dell'abitudine in modifica, oppure null se il modulo è chiuso

@@ -41,7 +41,9 @@ document.addEventListener('click', async e => {
   if (act === 'closeBg') { if (e.target === el) { if (ui.goal) closeGoal(); else if (ui.nome) closeNome(); else if (ui.cal) closeCal(); else if (ui.specie) closeSpecie(); else if (ui.diario) closeDiario(); else closeForm(); } return; }
   switch (act) {
     // --- navigazione ---
-    case 'tab': ui.tab = id; render(); window.scrollTo(0, 0); break;
+    case 'tab': ui.tab = id; ui.impostazioni = false; render(); window.scrollTo(0, 0); break;
+    case 'impApri': ui.impostazioni = true; render(); window.scrollTo(0, 0); break;
+    case 'impChiudi': ui.impostazioni = false; render(); window.scrollTo(0, 0); break;
     case 'day': {
       const nd = addDays(dateOf(ui.viewKey), Number(el.dataset.n));
       if (keyOf(nd) <= todayKey()) { ui.viewKey = keyOf(nd); render(); }
