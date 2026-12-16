@@ -89,7 +89,7 @@ export function fraseMotivazionale({ previste, fatte, servono, mancanti = [], se
 
   // tutto fatto
   if (fatte >= previste) return m === 'mattina' || m === 'pomeriggio'
-    ? varia(['Tutto fatto, e la giornata è ancora lunga: goditela!', 'Giornata perfetta già adesso. Ottimo lavoro!'])
+    ? varia(['Tutto fatto, e la giornata è ancora lunga: goditela.', 'Giornata perfetta già adesso. Ottimo lavoro.'])
     : varia(['Giornata perfetta! Goditi la serata.', 'Tutto fatto: oggi hai mantenuto la promessa fatta a te.']);
 
   // serie già salva (soglia 80%), mancano solo le ultime
@@ -97,8 +97,8 @@ export function fraseMotivazionale({ previste, fatte, servono, mancanti = [], se
 
   // ne manca una sola per la serie
   if (n === 1) return m === 'sera' || m === 'notte'
-    ? `Stasera ti manca solo ${prima} per ${obiettivoSerie}. Pochi minuti e ci sei!`
-    : `Ti manca solo ${prima} per ${obiettivoSerie}!`;
+    ? `Stasera ti manca solo ${prima} per ${obiettivoSerie}. Pochi minuti e ci sei.`
+    : `Ti manca solo ${prima} per ${obiettivoSerie}.`;
 
   // appena iniziato: una fatta, spingere a continuare
   if (fatte === 1) return `Ottimo inizio! Adesso ${prima}, finché sei in ritmo.`;

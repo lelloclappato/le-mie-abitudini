@@ -184,19 +184,19 @@ function heroSerie(doneN, list, mancanti) {
   let sotto;
   if (!tot) sotto = 'Oggi niente in programma: la serie resta al sicuro.';
   else if (perfetta) sotto = 'La serie è salva: oggi hai fatto tutto.';
-  else if (!manca) sotto = `Serie salva! Ne ${tot - doneN === 1 ? 'manca 1' : 'mancano ' + (tot - doneN)} per la giornata perfetta.`;
+  else if (!manca) sotto = `Serie salva. Ne ${tot - doneN === 1 ? 'manca 1' : 'mancano ' + (tot - doneN)} per la giornata perfetta.`;
   else sotto = `Ne ${manca === 1 ? 'manca' : 'mancano'} <strong class="num">${manca}</strong> per ${attuale > 0 ? `continuare la serie (sale a ${attuale + 1})` : 'iniziare una nuova serie'}.`;
   const frase = fraseMotivazionale({ previste: tot, fatte: doneN, servono, mancanti, serie: attuale, ora: new Date().getHours(), chiaveGiorno: todayKey() });
   // un anello per abitudine (al massimo 6), come gli anelli di attività dell'orologio
   const anelli = tot ? anelliHTML(list.map(h => ({ id: h.id, nome: esc(h.name), colore: colore(h), p: avanzamento(h) })),
     `<b class="num">${doneN}</b><small>di ${tot}</small>`) : '';
-  return `<section class="card hero${perfetta ? ' perfetta' : ''}" aria-label="Serie complessiva">
+  return `<section class="card hero" aria-label="Serie complessiva">
     <div class="hero-top">
       ${anelli}
       <div class="grow hero-dati">
         <div class="hero-serie"><span class="hero-ico">${icon('flame', 22)}</span><b class="num">${attuale}</b></div>
         <div class="hero-num">${attuale === 1 ? 'giorno' : 'giorni'} di fila</div>
-        <div class="muted small">${migliore > attuale ? `Record: ${migliore}` : attuale > 0 ? 'È il tuo record!' : ''}</div>
+        <div class="muted small">${migliore > attuale ? `Record: ${migliore}` : attuale > 0 ? 'È il tuo record' : ''}</div>
         ${tot ? `<div class="hero-oggi num">${doneN} di ${tot} completate${servono < tot ? `<br><span class="muted small">la serie si salva con ${servono}</span>` : ''}</div>` : ''}
       </div>
     </div>

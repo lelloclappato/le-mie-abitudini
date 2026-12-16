@@ -4,7 +4,7 @@
 //    contando, fa un secondo giro oltre l'obiettivo e "pulsa" quando lo raggiunge;
 //  - liquido (Liquid Gauge): le abitudini a quantità si riempiono come un bicchiere, con onde e bollicine;
 //  - spunta disegnata con uno scoppio di particelle (Particle Button) quando completi un'abitudine;
-//  - indicatore che scivola tra le schede in basso (Swipe Tabs) e schede che entrano in sequenza.
+//  - indicatore che scivola tra le schede in basso (Swipe Tabs) e, all'apertura, schede che entrano in sequenza.
 //
 // render() riscrive tutto l'HTML a ogni tocco: per non far ripartire le animazioni da zero,
 // qui si ricorda lo stato di ogni effetto (per abitudine) e monta() lo riaggancia ai nuovi elementi.
@@ -254,9 +254,9 @@ function scoppio(x, y, colore) {
   tela.width = innerWidth * dpr; tela.height = innerHeight * dpr;
   const ctx = tela.getContext('2d');
   ctx.scale(dpr, dpr);
-  const pezzi = Array.from({ length: 26 }, (_, i) => {
-    const ang = (i / 26) * Math.PI * 2 + Math.random() * 0.3, v = 180 + Math.random() * 260;
-    return { x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 120, r: 2 + Math.random() * 3.5, vita: 1, forma: i % 3 };
+  const pezzi = Array.from({ length: 16 }, (_, i) => {
+    const ang = (i / 16) * Math.PI * 2 + Math.random() * 0.3, v = 120 + Math.random() * 160;
+    return { x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 80, r: 1.5 + Math.random() * 2, vita: 1, forma: i % 3 };
   });
   let ultimo = performance.now();
   const passo = now => {
@@ -318,7 +318,7 @@ function indicatore(animare) {
 export function monta(tab, giorno) {
   const app = document.getElementById('app');
   const cambioScheda = schedaVista !== tab;
-  if (cambioScheda && !riduci()) {
+  if (schedaVista === null && !riduci()) { // una sola entrata, all'apertura
     [...app.children].forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 10)); el.classList.add('entra'); });
   }
   indicatore(schedaVista !== null && cambioScheda);

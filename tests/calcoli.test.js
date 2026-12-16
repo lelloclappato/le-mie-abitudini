@@ -263,14 +263,14 @@ test('frasi: elenco dei nomi', () => {
   uguale([elenco(['A']), elenco(['A', 'B']), elenco(['A', 'B', 'C']), elenco(['A', 'B', 'C', 'D'])], ['A', 'A e B', 'A, B e C', 'A, B e altre 2']);
 });
 test('frasi: di sera, ne manca una per la serie → la nomina', () => {
-  uguale(F(3, 4, ['Diario'], 20), 'Stasera ti manca solo Diario per continuare la serie. Pochi minuti e ci sei!');
+  uguale(F(3, 4, ['Diario'], 20), 'Stasera ti manca solo Diario per continuare la serie. Pochi minuti e ci sei.');
 });
 test('frasi: appena iniziato → spinge a continuare con la prossima', () => {
   uguale(F(1, 4, ['Lettura', 'Yoga', 'Diario'], 10), 'Ottimo inizio! Adesso Lettura, finché sei in ritmo.');
 });
 test('frasi: niente fatto di pomeriggio', () => uguale(F(0, 4, ['Lettura'], 15), 'Il pomeriggio è ancora lungo: comincia da Lettura.'));
 test('frasi: serie salva all’80%', () => uguale(F(3, 3, ['Yoga'], 10), 'Serie al sicuro. Se ti va, chiudi anche Yoga per la giornata perfetta.'));
-test('frasi: senza serie dice "iniziare"', () => uguale(F(3, 4, ['Diario'], 10, 0), 'Ti manca solo Diario per iniziare la serie!'));
+test('frasi: senza serie dice "iniziare"', () => uguale(F(3, 4, ['Diario'], 10, 0), 'Ti manca solo Diario per iniziare la serie.'));
 test('citazione del giorno: cambia ogni giorno e ha sempre un autore', () => {
   uguale(citazioneDelGiorno('2026-09-24') !== citazioneDelGiorno('2026-09-25'), true);
   uguale(CITAZIONI.every(c => c.testo && c.autore), true);

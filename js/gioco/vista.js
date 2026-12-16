@@ -28,7 +28,7 @@ const ASPETTO = { ok: 'in forma', stanca: 'un po’ stanca', appassita: 'appassi
 function fraseSalute(r) {
   if (r.aspetto === 'appassita') return 'Sta riposando. Non preoccuparti: basta ricominciare e si riprende.';
   if (r.aspetto === 'stanca') return 'Ha un po’ di sete: una giornata completa e torna in forma.';
-  if (r.prossimo && r.progressoStadio > 0.85) return `Manca pochissimo: sta per diventare ${articolo(r.stadio + 1)}!`;
+  if (r.prossimo && r.progressoStadio > 0.85) return `Manca pochissimo: sta per diventare ${articolo(r.stadio + 1)}.`;
   return r.stadio === 0 ? 'Ogni abitudine che completi la aiuta a spuntare.' : 'Cresce bene: continua così.';
 }
 
@@ -218,7 +218,7 @@ export function nuoviEventi() {
     g.iniziato = true; g.stadioVisto = r.stadio; g.medaglieViste = sbloccate.map(m => m.id); save();
     if (!data.gioco.specie) return [{ tipo: 'benvenuto', testo: 'Scegli la tua pianta: crescerà con ogni abitudine che completi.' }];
     return [{ tipo: 'benvenuto', testo: r.stadio > 0
-      ? `Ecco la tua pianta: grazie alle abitudini che hai già fatto è già ${articolo(r.stadio)}!`
+      ? `Ecco la tua pianta: grazie alle abitudini che hai già fatto è già ${articolo(r.stadio)}.`
       : 'Ecco la tua pianta! Cresce con ogni abitudine che completi.' }];
   }
   if (r.stadio > g.stadioVisto) {
