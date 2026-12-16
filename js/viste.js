@@ -17,6 +17,7 @@ import { isInstallata, isIOS, puoInstallare } from './pwa.js';
 import { permesso, aggiornaBadge } from './promemoria.js';
 import { attive, pushSupportate } from './notifiche.js';
 import { sincro } from './sincronizzazione.js';
+import { monta, anelliHTML, classeColore } from './effetti.js';
 import { quandoTesto } from './sincro/sincro.js';
 
 const TABS = [['oggi', 'check', 'Oggi'], ['stat', 'chart', 'Statistiche'], ['gioco', 'trophy', 'Traguardi'], ['hab', 'settings', 'Abitudini']];
@@ -46,6 +47,7 @@ export function render() {
     if (el) el.focus();
   }
   aggiornaBadge(); // numero sull'icona dell'app = abitudini che mancano oggi
+  monta(ui.tab, ui.viewKey); // anelli, liquido, spunte e schede animate (effetti.js)
 }
 
 // Fa leggere un breve messaggio ai lettori di schermo (la zona #annuncio in index.html è invisibile).
@@ -100,6 +102,15 @@ function empty(ic, title, text, btn) {
 }
 
 // ---------- Oggi ----------
+// colore dell'abitudine (per posizione nell'elenco): anello, liquido e spunta usano lo stesso
+const colore = h => classeColore(Math.max(0, data.habits.indexOf(h)));
+
+// avanzamento di un'abitudine nel giorno mostrato: 1 = obiettivo raggiunto, oltre 1 = di più
+function avanzamento(h) {
+  if (h.type === 'check') return isDone(data, h, ui.viewKey) ? 1 : 0;
+  const tot = h.target + recuperoDelGiorno(data, h, ui.viewKey).recupero;
+  return tot > 0 ? getVal(h.id, ui.viewKey) / tot : 0;
+}
 function viewOggi() {
   const d = dateOf(ui.viewKey), isToday = ui.viewKey === todayKey();
   const label = isToday ? 'Oggi' : ui.viewKey === keyOf(addDays(new Date(), -1)) ? 'Ieri' : DAYS_FULL[d.getDay()];
@@ -119,7 +130,7 @@ function viewOggi() {
   if (!isToday) html += avvisoGiornoSalvato(ui.viewKey);
   // di sera il diario sale subito sotto la serie: è il momento di scrivere com'è andata
   const sera = isToday && new Date().getHours() >= 19;
-  if (isToday && data.habits.length) html += cardFesta() + heroSerie(doneN, list.length, list.filter(h => !isDone(data, h, ui.viewKey)).map(h => h.name));
+  if (isToday && data.habits.length) html += cardFesta() + heroSerie(doneN, list, list.filter(h => !isDone(data, h, ui.viewKey)).map(h => h.name));
   if (sera && data.habits.length) html += cardDiario(true);
   else if (list.length) html += `<p class="muted num" style="margin:8px 0 4px">${doneN} di ${list.length} completate</p>`;
   if (isToday) html += cardImpegni();
@@ -165,7 +176,8 @@ function cardDiario(sera) {
 // Riquadro in cima a "Oggi": la serie complessiva (giorni di fila con abbastanza abitudini fatte,
 // secondo la soglia scelta: tutte o circa l'80%), quante ne mancano per continuarla,
 // l'avanzamento di oggi e una frase di incoraggiamento. I messaggi incoraggiano, non rimproverano.
-function heroSerie(doneN, tot, mancanti) {
+function heroSerie(doneN, list, mancanti) {
+  const tot = list.length;
   const { attuale, migliore } = serieComplessiva(data);
   const servono = necessarie(tot, soglia(data)), manca = Math.max(0, servono - doneN);
   const perfetta = tot > 0 && doneN === tot;
@@ -175,20 +187,22 @@ function heroSerie(doneN, tot, mancanti) {
   else if (!manca) sotto = `Serie salva! Ne ${tot - doneN === 1 ? 'manca 1' : 'mancano ' + (tot - doneN)} per la giornata perfetta.`;
   else sotto = `Ne ${manca === 1 ? 'manca' : 'mancano'} <strong class="num">${manca}</strong> per ${attuale > 0 ? `continuare la serie (sale a ${attuale + 1})` : 'iniziare una nuova serie'}.`;
   const frase = fraseMotivazionale({ previste: tot, fatte: doneN, servono, mancanti, serie: attuale, ora: new Date().getHours(), chiaveGiorno: todayKey() });
-  // con la soglia all'80% una tacca sulla barra segna il punto in cui la serie è salva
-  const tacca = tot && servono < tot ? `<b class="tacca" style="left:${servono / tot * 100}%"></b>` : '';
-  return `<section class="card hero" aria-label="Serie complessiva">
-    <div class="row">
-      <div class="hero-ico">${icon('flame', 28)}</div>
-      <div class="grow">
-        <div class="hero-num"><b class="num">${attuale}</b> ${attuale === 1 ? 'giorno' : 'giorni'} di fila</div>
+  // un anello per abitudine (al massimo 6), come gli anelli di attività dell'orologio
+  const anelli = tot ? anelliHTML(list.map(h => ({ id: h.id, nome: esc(h.name), colore: colore(h), p: avanzamento(h) })),
+    `<b class="num">${doneN}</b><small>di ${tot}</small>`) : '';
+  return `<section class="card hero${perfetta ? ' perfetta' : ''}" aria-label="Serie complessiva">
+    <div class="hero-top">
+      ${anelli}
+      <div class="grow hero-dati">
+        <div class="hero-serie"><span class="hero-ico">${icon('flame', 22)}</span><b class="num">${attuale}</b></div>
+        <div class="hero-num">${attuale === 1 ? 'giorno' : 'giorni'} di fila</div>
         <div class="muted small">${migliore > attuale ? `Record: ${migliore}` : attuale > 0 ? 'È il tuo record!' : ''}</div>
+        ${tot ? `<div class="hero-oggi num">${doneN} di ${tot} completate${servono < tot ? `<br><span class="muted small">la serie si salva con ${servono}</span>` : ''}</div>` : ''}
       </div>
     </div>
-    ${tot ? `<p class="hero-manca">${sotto}</p>
-    <div class="hero-oggi"><span class="num">${doneN} di ${tot}</span> completate oggi
-      <div class="bar ${perfetta ? 'full' : ''}" aria-hidden="true"><i style="width:${Math.round(doneN / tot * 100)}%"></i>${tacca}</div></div>
-    ${frase ? `<p class="hero-frase">${esc(frase)}</p>` : ''}` : `<p class="hero-manca">${sotto}</p>`}
+    ${tot ? `<ul class="legenda" aria-hidden="true">${list.slice(0, 6).map(h => `<li class="${colore(h)}"><i></i>${esc(h.name)}</li>`).join('')}</ul>` : ''}
+    <p class="hero-manca">${sotto}</p>
+    ${tot && frase ? `<p class="hero-frase">${esc(frase)}</p>` : ''}
     ${rigaSalvagente()}
     ${rigaObiettivo()}
   </section>`;
@@ -242,9 +256,9 @@ function cardOggi(h) {
     : '';
   if (h.type === 'check') {
     const fatta = isDone(data, h, ui.viewKey);
-    return `<div class="card row">
+    return `<div class="card row hab ${colore(h)}" data-fatta="${h.id}" data-stato="${fatta ? 1 : 0}">
       <button class="check ${fatta ? 'on' : ''}" data-act="toggle" data-id="${h.id}" aria-pressed="${fatta}" aria-label="${name}: fatta">${icon('check', 28)}</button>
-      <div class="grow"><div class="title">${name}</div><div class="muted">${daysLabel(h)}</div></div>${badge}</div>`;
+      <div class="grow"><div class="title"><i class="pallino"></i>${name}</div><div class="muted">${daysLabel(h)}</div></div>${badge}</div>`;
   }
   const unit = esc(h.unit);
   // recupero: l'obiettivo del giorno sale di quanto c'è da recuperare (al massimo il doppio)
@@ -253,15 +267,18 @@ function cardOggi(h) {
   const rec = recupero
     ? `<div class="recupero">${icon('target', 16)}<span class="grow">${fmt(h.target)} + <b>${fmt(recupero)} da recuperare</b>${arretrato > recupero ? ` <small>(in tutto ${fmt(arretrato)} ${unit}: il resto nei prossimi giorni)</small>` : ''}</span>
        <button class="linkbtn" data-act="azzeraRec" data-id="${h.id}" aria-label="${name}: azzera quello da recuperare">Azzera</button></div>` : '';
-  return `<div class="card">
-    <div class="row"><div class="grow"><div class="title">${name}</div><div class="muted">obiettivo ${fmt(h.target)} ${unit} · ${daysLabel(h)}</div></div>${badge}</div>
+  const pieno = v >= tot - 1e-9, bolle = Array.from({ length: 10 }, () => '<i class="l-bolla"></i>').join('');
+  // il liquido riempie la scheda fino alla percentuale fatta (effetti.js lo anima)
+  return `<div class="card hab liquida ${colore(h)}${pieno ? ' piena' : ''}" data-fatta="${h.id}" data-stato="${pieno ? 1 : 0}">
+    <div class="liquido" data-liquido="${h.id}" data-livello="${pct}" aria-hidden="true"><div class="l-bordo"></div><div class="l-corpo"></div>${bolle}</div>
+    <div class="row"><div class="grow"><div class="title"><i class="pallino"></i>${name}</div><div class="muted">obiettivo ${fmt(h.target)} ${unit} · ${daysLabel(h)}</div></div>${badge}</div>
     ${rec}
     <div class="qty">
       <button class="ibtn" data-act="dec" data-id="${h.id}" aria-label="${name}: meno ${fmt(h.step)} ${unit}" ${v <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
       <button class="val" data-act="edit-val" data-id="${h.id}" aria-label="${name}: ${fmt(v)} di ${fmt(tot)} ${unit}. Tocca per scrivere il valore">${fmt(v)} <small>/ ${fmt(tot)} ${unit}</small></button>
       <button class="ibtn" data-act="inc" data-id="${h.id}" aria-label="${name}: più ${fmt(h.step)} ${unit}">${icon('plus')}</button>
     </div>
-    <div class="bar ${v >= tot - 1e-9 ? 'full' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
+    <div class="bar ${pieno ? 'full' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
 }
 
 // ---------- Statistiche ----------

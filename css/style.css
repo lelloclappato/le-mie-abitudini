@@ -500,3 +500,83 @@ i.salv { box-shadow: inset 0 0 0 2px var(--gold); }
 .d-domanda { margin: 4px 0 2px; font-size: 13px; color: var(--muted); }
 .d-nota { margin: 0; white-space: pre-wrap; }
 .d-belle { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+
+/* ---------- Effetti di "Oggi" (effetti.js, ispirati a Kokonut UI) ---------- */
+/* colore di ogni abitudine: --hc pieno, --hc2 per la sfumatura */
+.hc0 { --hc: #e11d48; --hc2: #fb7185; }
+.hc1 { --hc: #4d9e0f; --hc2: #84cc16; }
+.hc2 { --hc: #0891b2; --hc2: #38bdf8; }
+.hc3 { --hc: #d97706; --hc2: #fbbf24; }
+.hc4 { --hc: #7c3aed; --hc2: #c084fc; }
+.hc5 { --hc: #ea580c; --hc2: #fb923c; }
+@media (prefers-color-scheme: dark) {
+  .hc0 { --hc: #ff4d7a; --hc2: #ff8fab; }
+  .hc1 { --hc: #a3f900; --hc2: #d9ff66; }
+  .hc2 { --hc: #22d3ee; --hc2: #7dd3fc; }
+  .hc3 { --hc: #fbbf24; --hc2: #fde68a; }
+  .hc4 { --hc: #a78bfa; --hc2: #e9d5ff; }
+  .hc5 { --hc: #fb923c; --hc2: #fdba74; }
+}
+
+/* anelli di attività */
+.hero-top { display: flex; align-items: center; gap: 18px; }
+.anelli { position: relative; flex: none; }
+.anelli svg { display: block; transform: rotate(-90deg); overflow: visible; }
+.anello .a-binario { stroke: var(--hc); opacity: .16; }
+.anello .a-base, .anello .a-giro { stroke: var(--hc); }
+.anello .a-testa circle { fill: var(--hc); }
+.anello .a-testa { transform-origin: 72px 72px; }
+.anello .a-pulsa { stroke: var(--hc); }
+.anelli-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.anelli-centro b { font: 700 22px/1 var(--font-display); }
+.anelli-centro small { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.hero-dati { min-width: 0; }
+.hero-serie { display: flex; align-items: center; gap: 6px; }
+.hero-serie b { font: 600 40px/1 var(--font-display); letter-spacing: -.02em; }
+.hero .hero-ico { width: 36px; height: 36px; }
+.hero-dati .hero-num { font-size: 15px; margin-top: 2px; }
+.hero-dati .hero-oggi { margin-top: 10px; color: var(--text); font-weight: 700; }
+.legenda { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.legenda li { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.legenda i, .pallino { width: 10px; height: 10px; border-radius: 50%; flex: none; background: linear-gradient(135deg, var(--hc2), var(--hc)); }
+.pallino { display: inline-block; margin-right: 8px; vertical-align: 1px; }
+.hero.perfetta { background: radial-gradient(120% 80% at 0% 0%, var(--gold-soft), var(--card) 60%); }
+
+/* spunta colorata, con il segno che si disegna */
+.hab .check.on { background: linear-gradient(135deg, var(--hc2), var(--hc)); border-color: transparent; color: #fff;
+  box-shadow: 0 6px 18px -6px var(--hc); }
+.hab .check svg path, .hab .check svg polyline { stroke-dasharray: 30; stroke-dashoffset: 0; }
+.hab.appena .check svg path, .hab.appena .check svg polyline { animation: segno .45s cubic-bezier(.23,1,.32,1) .05s both; }
+.hab.appena .check { animation: rimbalzo .5s cubic-bezier(.34,1.56,.64,1); }
+@keyframes segno { from { stroke-dashoffset: 30; } }
+@keyframes rimbalzo { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.scoppio { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
+
+/* liquido nelle abitudini a quantità */
+.card.liquida { position: relative; overflow: hidden; isolation: isolate; }
+.liquido { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.liquido .l-corpo, .liquido .l-bordo { position: absolute; inset: 0; clip-path: inset(100% 0 0 0); }
+.liquido .l-corpo { background: linear-gradient(180deg, color-mix(in srgb, var(--hc2) 16%, transparent), color-mix(in srgb, var(--hc) 24%, transparent)); }
+.liquido .l-bordo { background: color-mix(in srgb, var(--hc) 70%, transparent); }
+.l-bolla { position: absolute; left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; opacity: 0;
+  border: 1.5px solid color-mix(in srgb, var(--hc) 70%, transparent); background: color-mix(in srgb, #fff 25%, transparent); will-change: transform; }
+.card.liquida .bar { display: none; }
+.card.liquida .qty .val { background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.card.liquida .ibtn { background: color-mix(in srgb, var(--card) 80%, transparent); }
+.card.liquida.piena { border-color: color-mix(in srgb, var(--hc) 50%, var(--line)); }
+.card.liquida .recupero { background: color-mix(in srgb, var(--card) 75%, transparent); }
+
+/* indicatore che scivola tra le schede in basso */
+.tabs.con-ind button.on .pill-ico { background: none; }
+.tab-ind { position: absolute; left: 0; top: 0; border-radius: 99px; background: var(--accent-soft); pointer-events: none; z-index: 0;
+  transition: transform .45s cubic-bezier(.34,1.4,.64,1), width .3s ease; }
+.tabs button { position: relative; z-index: 1; }
+
+/* le schede entrano una dopo l'altra quando cambi pagina */
+.entra { animation: entra .5s cubic-bezier(.23,1,.32,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes entra { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-ind { transition: none; }
+  .entra, .hab.appena .check, .hab.appena .check svg * { animation: none !important; }
+}
